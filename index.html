@@ -17,7 +17,7 @@ ol{display:flex;gap:6px;list-style:none;padding:0;margin:16px 0}li{flex:1}li but
 input,textarea{width:100%;margin-top:10px;padding:13px;border:1px solid #3a2378;border-radius:14px;background:var(--c);color:inherit;font:inherit}textarea{min-height:120px}
 nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:436px;margin:auto;display:flex;padding:6px;border-radius:99px;background:#140b33ee;border:1px solid #3a2378}nav button{margin:0;background:none}nav button.on{background:#3b1696}
 #m{color:#e6b8ff;font-weight:700;min-height:24px;margin-top:10px}
-</style></head><body><main><header><img src="logo.png" alt="">VYRO</header><div id="v"></div><p id="m" role="status"></p></main><nav id="b"></nav>
+</style></head><body><main><header><img src="logo.png" alt="">VYRO</header><div id="u"></div><div id="v"></div><p id="m" role="status"></p></main><nav id="b"></nav>
 <script src="prompt.js"></script>
 <script>
 let S={u:"",p:"home",d:{}};
@@ -80,5 +80,8 @@ else if(p=="profil")h=`<h1>Profil de <b>${S.u}</b></h1><div class="card">OpenAI 
 else h=`<h1>South <b>Park</b></h1><ol>${["Script","Voix","Vidéo","TikTok"].map((n,i)=>`<li class="${i==d.n?"on":""}"><button onclick="D().n=${i};go('sp')">${n}</button></li>`).join("")}</ol>`+etape();
 $("#v").innerHTML=h;const b=$("#b");b.hidden=p=="home"||p=="cle";b.style.display=b.hidden?"none":"flex";
 b.innerHTML=[["studio","Accueil"],["videos","Mes vidéos"],["profil","Profil"]].map(x=>`<button class="${p==x[0]?"on":""}" onclick="go('${x[0]}')">${x[1]}</button>`).join("")}
-if(!S.u)S.p="home";draw();
+function dispo(n){$("#u").innerHTML=`<div class="card" style="margin:0 0 18px"><b>Nouvelle version disponible (${n})</b><p id="e">Tes épisodes et ta clé restent en place.</p><button id="mb" onclick="lancer()">Mettre à jour</button></div>`}
+function lancer(){$("#mb").disabled=true;$("#mb").textContent="Téléchargement…";A.maj()}
+function etatMaj(t){$("#e").textContent=t;$("#mb").disabled=false;$("#mb").textContent="Mettre à jour"}
+if(!S.u)S.p="home";draw();if(A&&A.chercher)A.chercher();
 </script></body></html>

@@ -2,16 +2,21 @@ package com.vyro.app;
 import android.app.Activity;import android.os.Bundle;import android.webkit.*;
 import android.content.*;import android.net.Uri;import java.io.*;import java.net.*;
 public class Main extends Activity {
+ WebView w;
  public void onCreate(Bundle b){super.onCreate(b);
-  WebView w=new WebView(this);w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);
+  w=new WebView(this);w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);
   w.addJavascriptInterface(this,"Android");
   try{w.loadDataWithBaseURL("file:///android_asset/",new String(read(getAssets().open("index.html")),"UTF-8"),"text/html","UTF-8",null);}catch(IOException e){}
-  setContentView(w);
-  new Thread(new Runnable(){public void run(){maj();}}).start();}
- void maj(){try{
-  String base="https://github.com/Steven5999/VYRO/releases/download/apk-"+new String(read(getAssets().open("branch.txt")),"UTF-8").trim()+"/";
-  int neuf=Integer.parseInt(new String(read(new URL(base+"version.txt").openStream()),"UTF-8").trim());
-  if(neuf<=getPackageManager().getPackageInfo(getPackageName(),0).versionCode)return;
+  setContentView(w);}
+ void js(final String s){runOnUiThread(new Runnable(){public void run(){w.evaluateJavascript(s,null);}});}
+ String base()throws IOException{return "https://github.com/Steven5999/VYRO/releases/download/apk-"+new String(read(getAssets().open("branch.txt")),"UTF-8").trim()+"/";}
+ @JavascriptInterface public void chercher(){new Thread(new Runnable(){public void run(){try{
+  int neuf=Integer.parseInt(new String(read(new URL(base()+"version.txt").openStream()),"UTF-8").trim());
+  if(neuf>getPackageManager().getPackageInfo(getPackageName(),0).versionCode)js("dispo("+neuf+")");
+ }catch(Exception e){}}}).start();}
+ @JavascriptInterface public void maj(){new Thread(new Runnable(){public void run(){installer();}}).start();}
+ void installer(){try{
+  String base=base();
   android.content.pm.PackageInstaller p=getPackageManager().getPackageInstaller();
   int id=p.createSession(new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL));
   android.content.pm.PackageInstaller.Session s=p.openSession(id);
@@ -19,9 +24,12 @@ public class Main extends Activity {
   byte[] b=new byte[65536];int n;while((n=in.read(b))>0)o.write(b,0,n);s.fsync(o);o.close();in.close();
   int flags=android.os.Build.VERSION.SDK_INT>=31?0x02000000:0;
   s.commit(android.app.PendingIntent.getActivity(this,id,new Intent(this,Main.class).setAction("maj"),flags).getIntentSender());
- }catch(Exception e){}}
+ }catch(Exception e){js("etatMaj('Téléchargement impossible. Réessaie.')");}}
  protected void onNewIntent(Intent i){super.onNewIntent(i);
-  if("maj".equals(i.getAction())&&i.getIntExtra("android.content.pm.extra.STATUS",0)==-1)startActivity((Intent)i.getParcelableExtra(Intent.EXTRA_INTENT));}
+  if(!"maj".equals(i.getAction()))return;
+  int s=i.getIntExtra("android.content.pm.extra.STATUS",0);
+  if(s==-1){js("etatMaj('Confirme l\\'installation.')");startActivity((Intent)i.getParcelableExtra(Intent.EXTRA_INTENT));}
+  else if(s!=0)js("etatMaj('Installation annulée ou refusée. Réessaie.')");}
  static byte[] read(InputStream in)throws IOException{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))>0)o.write(b,0,n);in.close();return o.toByteArray();}
  @JavascriptInterface public void copy(String t){((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("vyro",t));}
  @JavascriptInterface public void app(String pkg,String url){
