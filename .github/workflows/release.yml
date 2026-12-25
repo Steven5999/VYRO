@@ -1,0 +1,17 @@
+name: Joindre l'APK
+on:
+  release:
+    types: [published, edited]
+permissions:
+  contents: write
+jobs:
+  apk:
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          gh release download apk-main -p VYRO.apk -R $GITHUB_REPOSITORY
+          gh release upload "$TAG" VYRO.apk -R $GITHUB_REPOSITORY
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
