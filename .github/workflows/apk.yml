@@ -15,8 +15,9 @@ jobs:
           export KEY=/tmp/k CODE=$((GITHUB_RUN_NUMBER+10)) BRANCH=${GITHUB_REF_NAME//\//-}
           bash build.sh
           TAG=apk-$BRANCH
-          gh release view $TAG >/dev/null 2>&1 || gh release create $TAG --target $GITHUB_SHA --title "VYRO $BRANCH" --notes "Version automatique"
-          gh release upload $TAG out/VYRO.apk out/version.txt --clobber
+          LATEST=false; [ "$BRANCH" = main ] && LATEST=true
+          gh release delete $TAG --cleanup-tag --yes || true
+          gh release create $TAG out/VYRO.apk out/version.txt --target $GITHUB_SHA --title "VYRO $BRANCH (version $CODE)" --notes "$(git log -1 --format=%s)" --latest=$LATEST
         env:
           KEYSTORE: ${{ secrets.KEYSTORE }}
           PROMPT: ${{ secrets.PROMPT }}
