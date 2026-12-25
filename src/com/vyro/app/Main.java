@@ -28,10 +28,15 @@ public class Main extends Activity {
   Intent i=getPackageManager().getLaunchIntentForPackage(pkg);
   if(i==null&&url.startsWith("https://"))i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
   try{startActivity(i);}catch(Exception e){}}
- byte[] son;
- @JavascriptInterface public void save(String b){son=android.util.Base64.decode(b,0);
+ byte[] son;String texte;
+ @JavascriptInterface public String paste(){ClipData d=((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+  if(d==null||d.getItemCount()==0||d.getItemAt(0).getText()==null)return "";return d.getItemAt(0).getText().toString().trim();}
+ @JavascriptInterface public void save(String b,String prompt){son=android.util.Base64.decode(b,0);texte=prompt;
   startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/wav").putExtra(Intent.EXTRA_TITLE,"vyro-voix.wav"),1);}
  protected void onActivityResult(int q,int r,Intent i){if(r!=RESULT_OK||i==null||son==null)return;
-  try{OutputStream o=getContentResolver().openOutputStream(i.getData());o.write(son);o.close();android.widget.Toast.makeText(this,"Audio enregistré",0).show();}
-  catch(IOException e){android.widget.Toast.makeText(this,"Enregistrement impossible",1).show();}}
+  try{OutputStream o=getContentResolver().openOutputStream(i.getData());o.write(son);o.close();}
+  catch(IOException e){android.widget.Toast.makeText(this,"Enregistrement impossible",1).show();return;}
+  Intent s=new Intent(Intent.ACTION_SEND).setType("audio/wav").putExtra(Intent.EXTRA_STREAM,i.getData()).putExtra(Intent.EXTRA_TEXT,texte).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+  s.setClipData(ClipData.newRawUri("audio",i.getData()));
+  try{startActivity(new Intent(s).setPackage("com.anthropic.claude"));}catch(Exception e){startActivity(Intent.createChooser(s,"Envoyer à Claude"));}}
 }

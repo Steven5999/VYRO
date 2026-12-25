@@ -1,7 +1,7 @@
 set -e
 : "${PROMPT:?secret PROMPT manquant}" "${KEY:?cle manquante}"
 mkdir -p out/obj out/assets
-cp index.html out/assets/
+cp index.html logo.png out/assets/
 python3 -c 'import os,json;open("out/assets/prompt.js","w").write("const P="+json.dumps(os.environ["PROMPT"],ensure_ascii=False)+";")'
 echo "$BRANCH" > out/assets/branch.txt
 sed "s/versionCode=\"[0-9]*\"/versionCode=\"$CODE\"/" AndroidManifest.xml > out/AndroidManifest.xml
