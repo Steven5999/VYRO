@@ -51,7 +51,7 @@ async function voix(){if(!pret())return;const d=D(),lignes=d.script.split("\n").
 if(!lignes.length)return say("Crée d’abord le script.");occupe=true;const roles={NARRATEUR:VOIX[0]},sons=[];let n=1;
 try{for(let i=0;i<lignes.length;i++){say(`Voix ${i+1} sur ${lignes.length}…`);const m=lignes[i].match(/^([^:]{1,25}?)\s*:\s*(.+)$/),nom=m?m[1].toUpperCase():"NARRATEUR";
 roles[nom]=roles[nom]||VOIX[n++%VOIX.length];sons.push(...await dire(d.cle,roles[nom],m?m[2]:lignes[i]),new Uint8Array(9600))}
-wav=new Blob([entete(sons.reduce((t,x)=>t+x.length,0)),...sons],{type:"audio/wav"});draw();say("Voix prêtes. Écoute, puis enregistre.")}
+marques=null;wav=new Blob([entete(sons.reduce((t,x)=>t+x.length,0)),...sons],{type:"audio/wav"});draw();say("Voix prêtes. Écoute, puis enregistre.")}
 catch(e){say("Voix impossibles : "+e.message)}occupe=false}
 function garder(){const f=new FileReader();f.onload=()=>A.save(f.result.split(",")[1]);f.readAsDataURL(wav)}
 const consigne=()=>prompt_()+"\n\nPour ce script seulement : une réplique par ligne au format PRÉNOM: texte. La narration est sous le nom NARRATEUR.";
@@ -59,9 +59,20 @@ function gpt(){if(!A)return copy(consigne());D().gpt=1;save();A.chatgpt(consigne
 function recu(t){t=t.trim();if(!t)return;if(!S.u)S.u="Steven";const d=D();d.script=t;d.gpt=0;d.n=0;d.at=Date.now();wav=null;go("sp");say("Script reçu. Relis-le.")}
 function gratuit(){if(!A)return say("Les voix gratuites marchent dans l’APK.");const roles={NARRATEUR:0};let n=1;
 const l=D().script.split("\n").map(x=>x.replace(/\*/g,"").trim()).filter(Boolean).map(x=>{const m=x.match(/^([^:]{1,25}?)\s*:\s*(.+)$/),nom=m?m[1].toUpperCase():"NARRATEUR";if(!(nom in roles))roles[nom]=n++;return{r:roles[nom],t:m?m[2]:x}});
-if(!l.length)return say("Il manque le script.");if(occupe)return;occupe=true;say("Création des voix…");A.voixTel(JSON.stringify(l))}
-function voixPretes(b){occupe=false;wav=new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}
+if(!l.length)return say("Il manque le script.");noms=Object.keys(roles);if(occupe)return;occupe=true;say("Création des voix…");A.voixTel(JSON.stringify(l))}
+function voixPretes(b,m){occupe=false;marques=m;wav=new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}
 function voixRatees(){occupe=false;say("Voix impossibles. Installe une voix française dans les réglages de synthèse vocale du téléphone.")}
+let marques=null,noms=[];
+async function piste(r){const src=new Uint8Array(await wav.arrayBuffer()),out=new Uint8Array(src.length);out.set(src.subarray(0,44));
+for(const [q,a,b] of marques)if(q==r)out.set(src.subarray(44+a,44+b),44+a);
+const f=new FileReader();f.onload=()=>A.save(f.result.split(",")[1],"","vyro-"+noms[r].toLowerCase()+".wav");f.readAsDataURL(new Blob([out]))}
+async function importer(fichiers){if(!fichiers.length)return;say("Assemblage des voix…");
+try{const c=new AudioContext(),sons=[];for(const f of fichiers)sons.push(await c.decodeAudioData(await f.arrayBuffer()));c.close();
+const o=new OfflineAudioContext(1,Math.ceil(Math.max(...sons.map(s=>s.duration))*24000),24000);
+for(const s of sons){const n=o.createBufferSource();n.buffer=s;n.connect(o.destination);n.start()}
+const x=(await o.startRendering()).getChannelData(0),pcm=new Int16Array(x.length);x.forEach((v,i)=>pcm[i]=Math.max(-1,Math.min(1,v))*32767);
+wav=new Blob([entete(pcm.byteLength),pcm],{type:"audio/wav"});marques=null;draw();say(fichiers.length+" piste(s) assemblée(s). Écoute le résultat.")}
+catch(e){say("Un de ces fichiers audio est illisible.")}}
 async function cle(k){k=k.trim();if(!k.startsWith("sk-"))return say("Une clé OpenAI commence par sk-.");say("Vérification de la clé…");
 try{const r=await fetch("https://api.openai.com/v1/models",{headers:{Authorization:"Bearer "+k}});if(!r.ok)return say("OpenAI refuse cette clé.");D().cle=k;D().attente=0;go("studio");say("OpenAI connecté.")}catch(e){say("Pas de connexion internet.")}}
 function demander(){D().attente=1;save();A.app("","https://platform.openai.com/api-keys")}
@@ -69,13 +80,13 @@ window.onfocus=()=>setTimeout(()=>{if(A&&S.u&&S.p=="sp"&&D().gpt){const t=A.past
 const entrer=u=>{S.u=u;wav=null;go("studio")};
 function commencer(){D().n=0;go("sp")}
 function suivant(){D().n=1;go("sp");gratuit()}
-function claude(){if(!A)return copy(prompt_());A.copy(prompt_());if(!wav)return say("Crée d’abord les voix.");const f=new FileReader();f.onload=()=>A.save(f.result.split(",")[1],prompt_());f.readAsDataURL(wav)}
+function claude(){if(!A)return copy(prompt_());A.copy(prompt_());if(!wav)return say("Crée d’abord les voix.");const f=new FileReader();f.onload=()=>A.save(f.result.split(",")[1],prompt_(),"vyro-voix.wav");f.readAsDataURL(wav)}
 function fini(){const d=D();if(d.script)d.hist=[{t:d.idee||d.script.slice(0,50),at:Date.now(),s:d.script},...d.hist||[]];d.idee=d.script="";d.n=0;wav=null;go("videos")}
 const date=a=>a?new Date(a).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):"pas encore commencé";
 const art=`<svg viewBox="0 0 120 100" aria-hidden="true"><circle cx="92" cy="22" r="11" fill="#ffe9a8"/><path d="M0 100L42 38L84 100Z" fill="#5a3fd6"/><path d="M32 53L42 38L53 54L46 50L40 56Z" fill="#fff"/><path d="M36 100L86 46L130 100Z" fill="#2a1780"/><path d="M75 58L86 46L97 60L89 56L83 63Z" fill="#fff"/><path d="M56 100V78L74 64L92 78V100Z" fill="#ffcf5c"/><path d="M52 80L74 61L96 80L92 84L74 69L56 84Z" fill="#e8467c"/><path d="M69 100V85H79V100Z" fill="#2a1780"/><path d="M0 100Q50 86 120 96V100Z" fill="#f4f0ff"/></svg>`;
 const etape=()=>[
 ()=>champ("idee","Ta règle absurde (vide : l’IA invente)")+`<button onclick="gpt()">Demander à ChatGPT</button><p>Dans ChatGPT, envoie le message, puis copie la réponse et reviens ici.</p>`+(D().cle?`<button class="g" onclick="ecrire()">Créer avec ma clé API</button>`:"")+champ("script","Ton script apparaît ici")+`<button onclick="suivant()">J’aime ce script</button>`,
-()=>`<button onclick="gratuit()">${wav?"Refaire":"Créer"} les voix (gratuit)</button>`+(D().cle?`<button class="g" onclick="voix()">Voix OpenAI (clé API)</button>`:"")+(wav?`<audio controls src="${URL.createObjectURL(wav)}" style="width:100%;margin-top:12px"></audio><button onclick="D().n=2;go('sp')">Passer à la vidéo</button>`:""),
+()=>`<button onclick="gratuit()">${wav?"Refaire":"Créer"} les voix (gratuit)</button>`+(D().cle?`<button class="g" onclick="voix()">Voix OpenAI (clé API)</button>`:"")+(wav?`<audio controls src="${URL.createObjectURL(wav)}" style="width:100%;margin-top:12px"></audio><button onclick="D().n=2;go('sp')">Passer à la vidéo</button>`:"")+`<h2>Voix Replay (PC)</h2>`+(marques?`<p>Enregistre chaque piste, puis convertis-la dans Replay avec sa voix.</p>`+noms.map((n,r)=>`<button class="g" onclick="piste(${r})">Piste ${esc(n)}</button>`).join(""):`<p>Crée les voix gratuites pour obtenir les pistes.</p>`)+`<p>Ensuite, sélectionne toutes les pistes converties :</p><input type="file" accept="audio/*" multiple aria-label="Pistes converties" onchange="importer([...this.files])">`,
 ()=>`<p>VYRO enregistre l’audio, puis l’envoie à Claude avec le prompt. Si le texte n’apparaît pas, colle-le : il est déjà copié.</p><button onclick="claude()">${A?"Envoyer à Claude":"Copier le prompt"}</button><button class="g" onclick="D().n=3;go('sp')">J’ai ma vidéo</button>`,
 ()=>ouvre("Ouvrir TikTok","com.zhiliaoapp.musically","https://www.tiktok.com/upload")+`<button onclick="fini()">Épisode terminé</button>`][D().n]();
 const carte=(t,s,f)=>`<button class="card" onclick="${f}"><b>${t}</b><p>${s}</p></button>`;

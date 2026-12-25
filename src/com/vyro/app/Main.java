@@ -6,6 +6,9 @@ public class Main extends Activity {
  public void onCreate(Bundle b){super.onCreate(b);
   w=new WebView(this);w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);
   w.addJavascriptInterface(this,"Android");
+  w.setWebChromeClient(new WebChromeClient(){public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){
+   if(choix!=null)choix.onReceiveValue(null);choix=cb;
+   startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),2);return true;}});
   try{w.loadDataWithBaseURL("file:///android_asset/",new String(read(getAssets().open("index.html")),"UTF-8"),"text/html","UTF-8",null);}catch(IOException e){}
   setContentView(w);}
  void js(final String s){runOnUiThread(new Runnable(){public void run(){w.evaluateJavascript(s,null);}});}
@@ -37,14 +40,18 @@ public class Main extends Activity {
   Intent i=getPackageManager().getLaunchIntentForPackage(pkg);
   if(i==null&&url.startsWith("https://"))i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
   try{startActivity(i);}catch(Exception e){}}
- byte[] son;String texte;
+ byte[] son;String texte;ValueCallback<Uri[]> choix;
  @JavascriptInterface public String paste(){ClipData d=((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
   if(d==null||d.getItemCount()==0||d.getItemAt(0).getText()==null)return "";return d.getItemAt(0).getText().toString().trim();}
- @JavascriptInterface public void save(String b,String prompt){son=android.util.Base64.decode(b,0);texte=prompt;
-  startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/wav").putExtra(Intent.EXTRA_TITLE,"vyro-voix.wav"),1);}
- protected void onActivityResult(int q,int r,Intent i){if(r!=RESULT_OK||i==null||son==null)return;
+ @JavascriptInterface public void save(String b,String prompt,String nom){son=android.util.Base64.decode(b,0);texte=prompt;
+  startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/wav").putExtra(Intent.EXTRA_TITLE,nom),1);}
+ protected void onActivityResult(int q,int r,Intent i){
+  if(q==2){Uri[] u=null;if(r==RESULT_OK&&i!=null){ClipData d=i.getClipData();
+    if(d!=null){u=new Uri[d.getItemCount()];for(int k=0;k<u.length;k++)u[k]=d.getItemAt(k).getUri();}else if(i.getData()!=null)u=new Uri[]{i.getData()};}
+   if(choix!=null)choix.onReceiveValue(u);choix=null;return;}if(r!=RESULT_OK||i==null||son==null)return;
   try{OutputStream o=getContentResolver().openOutputStream(i.getData());o.write(son);o.close();}
   catch(IOException e){android.widget.Toast.makeText(this,"Enregistrement impossible",1).show();return;}
+  if(texte.length()==0){android.widget.Toast.makeText(this,"Piste enregistrée",0).show();return;}
   Intent s=new Intent(Intent.ACTION_SEND).setType("audio/wav").putExtra(Intent.EXTRA_STREAM,i.getData()).putExtra(Intent.EXTRA_TEXT,texte).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
   s.setClipData(ClipData.newRawUri("audio",i.getData()));
   try{startActivity(new Intent(s).setPackage("com.anthropic.claude"));}catch(Exception e){startActivity(Intent.createChooser(s,"Envoyer à Claude"));}}
@@ -55,10 +62,12 @@ public class Main extends Activity {
  @JavascriptInterface public void voixTel(final String lignes){
   tts=new android.speech.tts.TextToSpeech(this,new android.speech.tts.TextToSpeech.OnInitListener(){public void onInit(final int etat){
    new Thread(new Runnable(){public void run(){
-    try{if(etat!=0)throw new IOException();js("voixPretes('"+android.util.Base64.encodeToString(dire(lignes),2)+"')");}
+    try{if(etat!=0)throw new IOException();String son64=android.util.Base64.encodeToString(dire(lignes),2);js("voixPretes('"+son64+"',["+marques+"])");}
     catch(Exception e){js("voixRatees()");}
     tts.shutdown();}}).start();}});}
+ StringBuilder marques;
  byte[] dire(String lignes)throws Exception{
+  marques=new StringBuilder();
   tts.setLanguage(java.util.Locale.FRANCE);
   java.util.List<android.speech.tts.Voice> fr=new java.util.ArrayList<android.speech.tts.Voice>();
   try{for(android.speech.tts.Voice v:tts.getVoices())if("fr".equals(v.getLocale().getLanguage())&&!v.isNetworkConnectionRequired()&&!v.getFeatures().contains("notInstalled"))fr.add(v);}catch(Exception e){}
@@ -80,7 +89,9 @@ public class Main extends Activity {
    if(b.getShort(34)!=16)throw new IOException();
    if(hz==0){hz=h;canaux=c;}
    int entree=n/(2*c),sortie=(int)((long)entree*hz/h);
+   int debut=pcm.size();
    for(int k=0;k<sortie;k++){int src=(int)((long)k*h/hz);for(int x=0;x<canaux;x++){int q=o+(src*c+Math.min(x,c-1))*2;pcm.write(w,q,2);}}
+   marques.append(i>0?",":"").append("["+r+","+debut+","+pcm.size()+"]");
    pcm.write(new byte[hz/5*2*canaux]);}
   java.nio.ByteBuffer e=java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN);
   e.put("RIFF".getBytes()).putInt(36+pcm.size()).put("WAVEfmt ".getBytes()).putInt(16).putShort((short)1).putShort((short)canaux).putInt(hz).putInt(hz*2*canaux).putShort((short)(2*canaux)).putShort((short)16).put("data".getBytes()).putInt(pcm.size());
