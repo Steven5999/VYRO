@@ -34,9 +34,13 @@ let wav=null,occupe=false;
 const VOIX=["cedar","marin","ash","coral","verse","sage","ballad","shimmer","echo","alloy"];
 function pret(){if(!A){say("La création automatique marche dans l’APK, pas sur cette page web.");return false}
 if(!D().cle){say("Ajoute ta clé API dans ton profil.");return false}return !occupe}
+const cles=()=>D().cles||(D().cles=D().cle?[D().cle]:[]);
+async function essai(f){const d=D(),l=cles(),i=Math.max(0,l.indexOf(d.cle));let err=Error("aucune clé");
+for(let n=0;n<l.length;n++){const k=l[(i+n)%l.length];try{const r=await f(k);d.cle=k;save();return r}catch(e){err=e;if(n+1<l.length)say("Cette clé échoue, essai de la suivante…")}}throw err}
+function retirer(i){const d=D(),l=cles();l.splice(i,1);if(!l.includes(d.cle))d.cle=l[0]||"";save();draw()}
 async function ecrire(){if(!pret())return;occupe=true;const d=D();say("Écriture du script…");
-try{const r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+d.cle,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-6-luna",messages:[{role:"user",content:prompt_()+"\n\nPour ce script seulement : une réplique par ligne au format PRÉNOM: texte. La narration est sous le nom NARRATEUR."}]})});
-const j=await r.json();if(!r.ok)throw Error(j.error.message);d.script=j.choices[0].message.content;wav=null;save();draw();say("Script prêt. Relis-le.")}
+try{const j=await essai(async k=>{const r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+k,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-6-luna",messages:[{role:"user",content:prompt_()+"\n\nPour ce script seulement : une réplique par ligne au format PRÉNOM: texte. La narration est sous le nom NARRATEUR."}]})});
+const j=await r.json();if(!r.ok)throw Error(j.error.message);return j});d.script=j.choices[0].message.content;wav=null;save();draw();say("Script prêt. Relis-le.")}
 catch(e){say("Script impossible : "+e.message)}occupe=false}
 const dire=(cle,voice,texte)=>new Promise((ok,ko)=>{const w=new WebSocket("wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini",["realtime","openai-insecure-api-key."+cle]),sons=[];
 const t=setTimeout(()=>fin("délai dépassé"),60000),fin=err=>{clearTimeout(t);w.onclose=null;w.close();err?ko(Error(err)):ok(sons)},envoie=o=>w.send(JSON.stringify(o));
@@ -50,7 +54,7 @@ s(0,"RIFF");v.setUint32(4,36+n,true);s(8,"WAVEfmt ");v.setUint32(16,16,true);v.s
 async function voix(){if(!pret())return;const d=D(),lignes=d.script.split("\n").map(l=>l.replace(/\*/g,"").trim()).filter(Boolean);
 if(!lignes.length)return say("Crée d’abord le script.");occupe=true;const roles={NARRATEUR:VOIX[0]},sons=[];let n=1;
 try{for(let i=0;i<lignes.length;i++){say(`Voix ${i+1} sur ${lignes.length}…`);const m=lignes[i].match(/^([^:]{1,25}?)\s*:\s*(.+)$/),nom=m?m[1].toUpperCase():"NARRATEUR";
-roles[nom]=roles[nom]||VOIX[n++%VOIX.length];sons.push(...await dire(d.cle,roles[nom],m?m[2]:lignes[i]),new Uint8Array(9600))}
+roles[nom]=roles[nom]||VOIX[n++%VOIX.length];sons.push(...await essai(k=>dire(k,roles[nom],m?m[2]:lignes[i])),new Uint8Array(9600))}
 marques=null;wav=new Blob([entete(sons.reduce((t,x)=>t+x.length,0)),...sons],{type:"audio/wav"});draw();say("Voix prêtes. Écoute, puis enregistre.")}
 catch(e){say("Voix impossibles : "+e.message)}occupe=false}
 function garder(){const f=new FileReader();f.onload=()=>A.save(f.result.split(",")[1]);f.readAsDataURL(wav)}
@@ -74,7 +78,7 @@ const x=(await o.startRendering()).getChannelData(0),pcm=new Int16Array(x.length
 wav=new Blob([entete(pcm.byteLength),pcm],{type:"audio/wav"});marques=null;draw();say(fichiers.length+" piste(s) assemblée(s). Écoute le résultat.")}
 catch(e){say("Un de ces fichiers audio est illisible.")}}
 async function cle(k){k=k.trim();if(!k.startsWith("sk-"))return say("Une clé OpenAI commence par sk-.");say("Vérification de la clé…");
-try{const r=await fetch("https://api.openai.com/v1/models",{headers:{Authorization:"Bearer "+k}});if(!r.ok)return say("OpenAI refuse cette clé.");D().cle=k;D().attente=0;go("studio");say("OpenAI connecté.")}catch(e){say("Pas de connexion internet.")}}
+try{const r=await fetch("https://api.openai.com/v1/models",{headers:{Authorization:"Bearer "+k}});if(!r.ok)return say("OpenAI refuse cette clé.");const l=cles();if(!l.includes(k))l.push(k);D().cle=k;D().attente=0;go("studio");say("OpenAI connecté.")}catch(e){say("Pas de connexion internet.")}}
 function demander(){D().attente=1;save();A.app("","https://platform.openai.com/api-keys")}
 window.onfocus=()=>setTimeout(()=>{if(A&&S.u&&S.p=="sp"&&D().gpt){const t=A.paste();if(t.length>400&&/NARRATEUR\s*\**\s*:/i.test(t)&&!t.includes("Règle absolue"))return recu(t)}if(A&&S.p=="cle"&&D().attente){const k=A.paste();if(k.startsWith("sk-"))cle(k)}},400);
 const entrer=u=>{S.u=u;wav=null;go("studio")};
@@ -92,10 +96,10 @@ const etape=()=>[
 const carte=(t,s,f)=>`<button class="card" onclick="${f}"><b>${t}</b><p>${s}</p></button>`;
 function draw(){const p=S.p,d=S.u?D():{};let h;
 if(p=="home")h=`<h1>Qui crée<br><b>aujourd’hui ?</b></h1>`+["Steven","Ayron"].map(u=>`<button class="hero" style="font-size:30px;text-align:left" onclick="entrer('${u}')">${u}</button>`).join("");
-else if(p=="cle")h=`<h1>Connecte <b>OpenAI</b></h1><p>Une seule fois pour ${S.u}. Crée une clé, copie-la et reviens : VYRO la récupère. L’usage de l’API est payant.</p><button onclick="demander()">Créer ma clé</button><input type="password" placeholder="Ou colle ta clé ici" aria-label="Clé OpenAI" onchange="cle(this.value)"><button class="g" onclick="go('studio')">Plus tard</button>`;
+else if(p=="cle")h=`<h1>Connecte <b>OpenAI</b></h1><p>Pour ${S.u}. Crée une clé, copie-la et reviens : VYRO la récupère. L’usage de l’API est payant.</p><button onclick="demander()">Créer ma clé</button><input type="password" placeholder="Ou colle ta clé ici" aria-label="Clé OpenAI" onchange="cle(this.value)"><button class="g" onclick="go('studio')">Plus tard</button>`;
 else if(p=="studio")h=`<h1>Studio de <b>${S.u}</b></h1><p>Crée, imagine, partage.</p>`+(S.u=="Steven"?`<div class="hero">${art}<p>✦ Créer une vidéo IA</p><h2>South<br>Park</h2><button onclick="commencer()">Commencer →</button></div><h2>Mes projets</h2>`+carte("South Park","Dernière modification : "+date(d.at),"go('sp')"):`<div class="card">Aucune série pour l’instant.</div>`)+`<h2>Accès rapide</h2><div class="q">${carte("Mes vidéos","Épisodes finis","go('videos')")}${carte("Crédits","OpenAI",A?"A.app('','https://platform.openai.com/settings/organization/billing')":"go('profil')")}${carte("Mon profil",S.u,"go('profil')")}${carte("Changer","Autre créateur","go('home')")}</div>`;
 else if(p=="videos")h=`<h1>Mes <b>vidéos</b></h1>`+((d.hist||[]).map((x,i)=>carte(esc(x.t),date(x.at)+" · toucher pour copier le script",`copy(D().hist[${i}].s)`)).join("")||`<p>Termine un épisode pour le retrouver ici.</p>`);
-else if(p=="profil")h=`<h1>Profil de <b>${S.u}</b></h1><div class="card">OpenAI : ${d.cle?"connecté":"non connecté"}</div><button onclick="go('cle')">${d.cle?"Changer la clé":"Connecter OpenAI"}</button><button class="g" onclick="go('home')">Changer de créateur</button>`;
+else if(p=="profil")h=`<h1>Profil de <b>${S.u}</b></h1><div class="card">OpenAI : ${d.cle?"connecté":"non connecté"}</div>${cles().map((k,i)=>`<div class="card"><b>Clé ${i+1} : sk-…${esc(k.slice(-4))}</b>${k==d.cle?"<p>Utilisée en premier</p>":""}<button class="g" onclick="retirer(${i})">Retirer</button></div>`).join("")}<button onclick="go('cle')">${d.cle?"Ajouter une clé":"Connecter OpenAI"}</button><button class="g" onclick="go('home')">Changer de créateur</button>`;
 else h=`<h1>South <b>Park</b></h1><ol>${["Script","Voix","Vidéo","TikTok"].map((n,i)=>`<li class="${i==d.n?"on":""}"><button onclick="D().n=${i};go('sp')">${n}</button></li>`).join("")}</ol>`+etape();
 $("#v").innerHTML=h;const b=$("#b");b.hidden=p=="home"||p=="cle";b.style.display=b.hidden?"none":"flex";
 b.innerHTML=[["studio","Accueil"],["videos","Mes vidéos"],["profil","Profil"]].map(x=>`<button class="${p==x[0]?"on":""}" onclick="go('${x[0]}')">${x[1]}</button>`).join("")}
