@@ -1,0 +1,23 @@
+name: APK
+on:
+  push:
+    branches: ['**']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y aapt apksigner zipalign dalvik-exchange android-sdk-platform-23
+      - run: |
+          echo "$KEYSTORE" | base64 -d > /tmp/k
+          export KEY=/tmp/k CODE=$((GITHUB_RUN_NUMBER+10)) BRANCH=${GITHUB_REF_NAME//\//-}
+          bash build.sh
+          TAG=apk-$BRANCH
+          gh release view $TAG >/dev/null 2>&1 || gh release create $TAG --target $GITHUB_SHA --title "VYRO $BRANCH" --notes "Version automatique"
+          gh release upload $TAG out/VYRO.apk out/version.txt --clobber
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          PROMPT: ${{ secrets.PROMPT }}
+          GH_TOKEN: ${{ github.token }}
