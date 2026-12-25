@@ -26,6 +26,7 @@ public class Main extends Activity {
   s.commit(android.app.PendingIntent.getActivity(this,id,new Intent(this,Main.class).setAction("maj"),flags).getIntentSender());
  }catch(Exception e){js("etatMaj('Téléchargement impossible. Réessaie.')");}}
  protected void onNewIntent(Intent i){super.onNewIntent(i);
+  if(Intent.ACTION_SEND.equals(i.getAction())){String t=i.getStringExtra(Intent.EXTRA_TEXT);if(t!=null)js("recu("+org.json.JSONObject.quote(t)+")");return;}
   if(!"maj".equals(i.getAction()))return;
   int s=i.getIntExtra("android.content.pm.extra.STATUS",0);
   if(s==-1){js("etatMaj('Confirme l\\'installation.')");startActivity((Intent)i.getParcelableExtra(Intent.EXTRA_INTENT));}
@@ -47,4 +48,41 @@ public class Main extends Activity {
   Intent s=new Intent(Intent.ACTION_SEND).setType("audio/wav").putExtra(Intent.EXTRA_STREAM,i.getData()).putExtra(Intent.EXTRA_TEXT,texte).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
   s.setClipData(ClipData.newRawUri("audio",i.getData()));
   try{startActivity(new Intent(s).setPackage("com.anthropic.claude"));}catch(Exception e){startActivity(Intent.createChooser(s,"Envoyer à Claude"));}}
+ @JavascriptInterface public void chatgpt(String t){copy(t);
+  try{startActivity(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t).setPackage("com.openai.chatgpt"));}
+  catch(Exception e){app("","https://chatgpt.com");}}
+ android.speech.tts.TextToSpeech tts;
+ @JavascriptInterface public void voixTel(final String lignes){
+  tts=new android.speech.tts.TextToSpeech(this,new android.speech.tts.TextToSpeech.OnInitListener(){public void onInit(final int etat){
+   new Thread(new Runnable(){public void run(){
+    try{if(etat!=0)throw new IOException();js("voixPretes('"+android.util.Base64.encodeToString(dire(lignes),2)+"')");}
+    catch(Exception e){js("voixRatees()");}
+    tts.shutdown();}}).start();}});}
+ byte[] dire(String lignes)throws Exception{
+  tts.setLanguage(java.util.Locale.FRANCE);
+  java.util.List<android.speech.tts.Voice> fr=new java.util.ArrayList<android.speech.tts.Voice>();
+  try{for(android.speech.tts.Voice v:tts.getVoices())if("fr".equals(v.getLocale().getLanguage())&&!v.isNetworkConnectionRequired()&&!v.getFeatures().contains("notInstalled"))fr.add(v);}catch(Exception e){}
+  final java.util.concurrent.Semaphore fini=new java.util.concurrent.Semaphore(0);final boolean[] rate={false};
+  tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){
+   public void onStart(String id){} public void onDone(String id){fini.release();} public void onError(String id){rate[0]=true;fini.release();}});
+  org.json.JSONArray a=new org.json.JSONArray(lignes);ByteArrayOutputStream pcm=new ByteArrayOutputStream();int hz=0,canaux=1;
+  float[] tons={1f,1.35f,0.75f,1.6f,0.9f,1.2f};File f=new File(getCacheDir(),"ligne.wav");
+  for(int i=0;i<a.length();i++){
+   int r=a.getJSONObject(i).getInt("r");
+   if(!fr.isEmpty())tts.setVoice(fr.get(r%fr.size()));
+   tts.setPitch(tons[r%tons.length]);
+   if(tts.synthesizeToFile(a.getJSONObject(i).getString("t"),null,f,"l"+i)!=0)throw new IOException();
+   if(!fini.tryAcquire(60,java.util.concurrent.TimeUnit.SECONDS)||rate[0])throw new IOException();
+   byte[] w=read(new FileInputStream(f));java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(w).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+   int c=b.getShort(22),h=b.getInt(24),o=12;
+   while(!new String(w,o,4,"US-ASCII").equals("data"))o+=8+b.getInt(o+4);
+   int n=Math.min(b.getInt(o+4),w.length-o-8);o+=8;
+   if(b.getShort(34)!=16)throw new IOException();
+   if(hz==0){hz=h;canaux=c;}
+   int entree=n/(2*c),sortie=(int)((long)entree*hz/h);
+   for(int k=0;k<sortie;k++){int src=(int)((long)k*h/hz);for(int x=0;x<canaux;x++){int q=o+(src*c+Math.min(x,c-1))*2;pcm.write(w,q,2);}}
+   pcm.write(new byte[hz/5*2*canaux]);}
+  java.nio.ByteBuffer e=java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+  e.put("RIFF".getBytes()).putInt(36+pcm.size()).put("WAVEfmt ".getBytes()).putInt(16).putShort((short)1).putShort((short)canaux).putInt(hz).putInt(hz*2*canaux).putShort((short)(2*canaux)).putShort((short)16).put("data".getBytes()).putInt(pcm.size());
+  ByteArrayOutputStream tout=new ByteArrayOutputStream();tout.write(e.array());pcm.writeTo(tout);return tout.toByteArray();}
 }
