@@ -81,13 +81,14 @@ catch(e){say("Un de ces fichiers audio est illisible.")}}
 async function cle(k){k=k.trim();if(!k.startsWith("sk-"))return say("Une clé OpenAI commence par sk-.");say("Vérification de la clé…");
 try{const r=await fetch("https://api.openai.com/v1/models",{headers:{Authorization:"Bearer "+k}});if(!r.ok)return say("OpenAI refuse cette clé.");const l=cles();if(!l.includes(k))l.push(k);D().cle=k;D().attente=0;go("studio");say("OpenAI connecté.")}catch(e){say("Pas de connexion internet.")}}
 function demander(){D().attente=1;save();A.app("","https://platform.openai.com/api-keys")}
-window.onfocus=()=>setTimeout(()=>{if(A&&S.u&&S.p=="sp"&&D().gpt){const t=A.paste();if(t.length>400&&/NARRATEUR\s*\**\s*:/i.test(t)&&!t.includes("Pour ce script seulement"))return recu(t)}if(A&&S.p=="cle"&&D().attente){const k=A.paste();if(k.startsWith("sk-"))cle(k)}},400);
+window.onfocus=()=>setTimeout(()=>{if(A&&S.u&&S.p=="sp"&&D().gpt){const t=A.paste();if(t.length>400&&/NARRATEUR\s*\**\s*:/i.test(t)&&!t.includes("Pour ce script seulement")&&!t.includes("## MODE VIDÉO"))return recu(t)}if(A&&S.p=="cle"&&D().attente){const k=A.paste();if(k.startsWith("sk-"))cle(k)}},400);
 const entrer=u=>{S.u=u;wav=null;go("studio")};
 function commencer(){D().n=0;go("sp")}
 function suivant(){D().n=1;go("sp");gratuit()}
 const video=()=>{const v=P.indexOf("## MODE VIDÉO");if(v<0)return prompt_();const r=P.indexOf("## Règle absolue"),f=P.indexOf("Regarde uniquement");
 return(r<0||f<r?"":P.slice(r,f).trim()+"\n\n")+"Crée la vidéo à partir de l’audio joint.\n\n"+P.slice(v).replace("ignore « Idée » et ","")};
-function claude(){if(!A)return copy(video());A.copy(video());if(!wav)return say("Crée d’abord les voix.");const f=new FileReader();f.onload=()=>A.save(f.result.split(",")[1],video(),"vyro-voix.wav");f.readAsDataURL(wav)}
+const videoScript=()=>{const t=(D().script||"").trim();return t?video().replace("tire l'histoire de l'audio","suis l'histoire du script ci-dessous")+"\n\n## Script de la voix off (déjà écrit)\nL’audio joint lit ce texte : sers-t’en pour les scènes et les sous-titres. Les noms avant « : » indiquent qui parle, ne les affiche pas.\n\n"+t:video()};
+function claude(){if(!A)return copy(videoScript());A.copy(videoScript());if(!wav)return say("Crée d’abord les voix.");const f=new FileReader();f.onload=()=>A.save(f.result.split(",")[1],videoScript(),"vyro-voix.wav");f.readAsDataURL(wav)}
 function fini(){const d=D();if(d.script)d.hist=[{t:d.idee||d.script.slice(0,50),at:Date.now(),s:d.script},...d.hist||[]];d.idee=d.script="";d.n=0;wav=null;go("videos")}
 const date=a=>a?new Date(a).toLocaleDateString("fr-FR",{day:"numeric",month:"long"}):"pas encore commencé";
 const art=`<svg viewBox="0 0 120 100" aria-hidden="true"><circle cx="92" cy="22" r="11" fill="#ffe9a8"/><path d="M0 100L42 38L84 100Z" fill="#5a3fd6"/><path d="M32 53L42 38L53 54L46 50L40 56Z" fill="#fff"/><path d="M36 100L86 46L130 100Z" fill="#2a1780"/><path d="M75 58L86 46L97 60L89 56L83 63Z" fill="#fff"/><path d="M56 100V78L74 64L92 78V100Z" fill="#ffcf5c"/><path d="M52 80L74 61L96 80L92 84L74 69L56 84Z" fill="#e8467c"/><path d="M69 100V85H79V100Z" fill="#2a1780"/><path d="M0 100Q50 86 120 96V100Z" fill="#f4f0ff"/></svg>`;
