@@ -1,0 +1,37 @@
+package com.vyro.app;
+import android.app.Activity;import android.os.Bundle;import android.webkit.*;
+import android.content.*;import android.net.Uri;import java.io.*;import java.net.*;
+public class Main extends Activity {
+ public void onCreate(Bundle b){super.onCreate(b);
+  WebView w=new WebView(this);w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);
+  w.addJavascriptInterface(this,"Android");
+  try{w.loadDataWithBaseURL("file:///android_asset/",new String(read(getAssets().open("index.html")),"UTF-8"),"text/html","UTF-8",null);}catch(IOException e){}
+  setContentView(w);
+  new Thread(new Runnable(){public void run(){maj();}}).start();}
+ void maj(){try{
+  String base="https://github.com/Steven5999/VYRO/releases/download/apk-"+new String(read(getAssets().open("branch.txt")),"UTF-8").trim()+"/";
+  int neuf=Integer.parseInt(new String(read(new URL(base+"version.txt").openStream()),"UTF-8").trim());
+  if(neuf<=getPackageManager().getPackageInfo(getPackageName(),0).versionCode)return;
+  android.content.pm.PackageInstaller p=getPackageManager().getPackageInstaller();
+  int id=p.createSession(new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL));
+  android.content.pm.PackageInstaller.Session s=p.openSession(id);
+  InputStream in=new URL(base+"VYRO.apk").openStream();OutputStream o=s.openWrite("apk",0,-1);
+  byte[] b=new byte[65536];int n;while((n=in.read(b))>0)o.write(b,0,n);s.fsync(o);o.close();in.close();
+  int flags=android.os.Build.VERSION.SDK_INT>=31?0x02000000:0;
+  s.commit(android.app.PendingIntent.getActivity(this,id,new Intent(this,Main.class).setAction("maj"),flags).getIntentSender());
+ }catch(Exception e){}}
+ protected void onNewIntent(Intent i){super.onNewIntent(i);
+  if("maj".equals(i.getAction())&&i.getIntExtra("android.content.pm.extra.STATUS",0)==-1)startActivity((Intent)i.getParcelableExtra(Intent.EXTRA_INTENT));}
+ static byte[] read(InputStream in)throws IOException{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))>0)o.write(b,0,n);in.close();return o.toByteArray();}
+ @JavascriptInterface public void copy(String t){((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("vyro",t));}
+ @JavascriptInterface public void app(String pkg,String url){
+  Intent i=getPackageManager().getLaunchIntentForPackage(pkg);
+  if(i==null&&url.startsWith("https://"))i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
+  try{startActivity(i);}catch(Exception e){}}
+ byte[] son;
+ @JavascriptInterface public void save(String b){son=android.util.Base64.decode(b,0);
+  startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/wav").putExtra(Intent.EXTRA_TITLE,"vyro-voix.wav"),1);}
+ protected void onActivityResult(int q,int r,Intent i){if(r!=RESULT_OK||i==null||son==null)return;
+  try{OutputStream o=getContentResolver().openOutputStream(i.getData());o.write(son);o.close();android.widget.Toast.makeText(this,"Audio enregistré",0).show();}
+  catch(IOException e){android.widget.Toast.makeText(this,"Enregistrement impossible",1).show();}}
+}
