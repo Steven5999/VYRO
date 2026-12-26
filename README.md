@@ -5,6 +5,8 @@ Secrets Actions : `KEYSTORE` (base64) et `PROMPT`.
 
 ## Créer avec Wan sur son PC
 
+Automatique (Windows, carte NVIDIA) : lancer `pc/VYRO-Wan.bat`. Les étapes ci-dessous servent à le faire à la main.
+
 1. Installer ComfyUI sur le PC : https://www.comfy.org/download
 2. Télécharger les trois modèles et les placer dans les dossiers indiqués :
    - `models/diffusion_models/` : https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/blob/main/split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors
