@@ -12,10 +12,10 @@ public class Moteur implements Closeable {
 
  /** Traits de parole, 768 valeurs par pas de 20 ms. */
  float[][] traits(float[] x)throws OrtException{
-  String nom=parole.getInputNames().iterator().next();
-  int rang=((TensorInfo)parole.getInputInfo().get(nom).getInfo()).getShape().length;
-  long[] forme=rang==3?new long[]{1,1,x.length}:new long[]{1,x.length};
-  try(OnnxTensor t=OnnxTensor.createTensor(env,FloatBuffer.wrap(x),forme);OrtSession.Result r=parole.run(Collections.singletonMap(nom,t))){
+  long[] forme={1,x.length},un=new long[x.length];Arrays.fill(un,1);
+  try(OnnxTensor t=OnnxTensor.createTensor(env,FloatBuffer.wrap(x),forme);OnnxTensor m1=OnnxTensor.createTensor(env,LongBuffer.wrap(un),forme)){
+  Map<String,OnnxTensor> entrees=new HashMap<String,OnnxTensor>();entrees.put("input_values",t);entrees.put("attention_mask",m1);
+  try(OrtSession.Result r=parole.run(entrees)){
    for(Map.Entry<String,OnnxValue> e:r){
     if(!(e.getValue() instanceof OnnxTensor))continue;
     OnnxTensor s=(OnnxTensor)e.getValue();long[] f=s.getInfo().getShape();
@@ -24,7 +24,7 @@ public class Moteur implements Closeable {
     float[][] m=new float[n][768];
     for(int i=0;i<n;i++)for(int k=0;k<768;k++)m[i][k]=b.get(droit?i*768+k:k*n+i);
     return m;}
-   throw new OrtException("Sortie de parole inattendue");}}
+   throw new OrtException("Sortie de parole inattendue");}}}
 
  /** Intonation (méthode YIN), une valeur par pas de 10 ms ; 0 = pas de voix. */
  static float[] hauteur(float[] x,int n){
