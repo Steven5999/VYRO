@@ -43,6 +43,8 @@ nav{background:#2b3fd1;border:2px solid #fff}nav button{background:none;color:#f
 .hero img{animation:flotte 3.5s ease-in-out infinite}
 button,a.b{transition:transform .12s,background-color .2s,color .2s}button:active,a.b:active{transform:scale(.96)}
 }
+input[type=range]{accent-color:#fff;padding:0;border:0;background:none}
+li{min-width:0}li button{padding-left:0;padding-right:0}
 </style></head><body><main><header>VYRO</header><div id="u"></div><div id="v"></div><p id="m" role="status"></p></main><nav id="b"></nav>
 <script src="prompt.js"></script>
 <script>
@@ -109,11 +111,13 @@ const l=(D().script||"").split("\n").map(x=>x.replace(/\*/g,"").trim()).filter(B
 return{l,roles}}
 const ton=(nom,r)=>(D().tons||{})[nom]||TONS[r%TONS.length];
 function regler(i,v){const{roles}=repliques(),nom=Object.keys(roles)[i];(D().tons||(D().tons={}))[nom]=+v;save();say("Hauteur changée. Refais les voix pour l’appliquer.")}
-function ecouter(i){if(!A)return say("Les voix gratuites marchent dans l’APK.");const{roles}=repliques(),nom=Object.keys(roles)[i];A.ecouter(roles[nom],ton(nom,roles[nom]),"Bonjour, voici ma voix pour cet épisode.")}
+const voixDe=(nom,r)=>(D().voix||{})[nom]??r%8;
+function ecouter(i){if(!A)return say("Les voix gratuites marchent dans l’APK.");const{l,roles}=repliques(),nom=Object.keys(roles)[i];A.ecouter(voixDe(nom,roles[nom]),ton(nom,roles[nom]),l.filter(x=>x.nom==nom).map(x=>x.t).join(" … ").slice(0,3900))}
+function changer(i,bt){const{roles}=repliques(),nom=Object.keys(roles)[i];(D().voix||(D().voix={}))[nom]=(voixDe(nom,roles[nom])+1)%8;const refaire=wav;wav=null;marques=null;save();bt.textContent=`Changer de voix (n° ${voixDe(nom,roles[nom])+1})`;if(refaire){const y=scrollY;draw();scrollTo(0,y)}ecouter(i)}
 function reglages(){const{l,roles}=repliques();if(!l.length)return"";
-return Object.keys(roles).map((nom,i)=>l.some(x=>x.nom==nom)?`<div class="card"><b>${esc(nom)}</b><p>Grave ↔ aigu</p><input type="range" min="0.5" max="2" step="0.05" value="${ton(nom,roles[nom])}" aria-label="Hauteur de la voix de ${esc(nom)}" onchange="regler(${i},this.value)"><button class="g" onclick="ecouter(${i})">▶ Écouter</button></div>`:"").join("")}
+return Object.keys(roles).map((nom,i)=>l.some(x=>x.nom==nom)?`<div class="card"><b>${esc(nom)}</b><p>Grave ↔ aigu</p><input type="range" min="0.5" max="2" step="0.05" value="${ton(nom,roles[nom])}" aria-label="Hauteur de la voix de ${esc(nom)}" onchange="regler(${i},this.value)"><button class="g" onclick="ecouter(${i})">▶ Écouter ses répliques</button><button class="g" onclick="changer(${i},this)">Changer de voix (n° ${voixDe(nom,roles[nom])+1})</button></div>`:"").join("")}
 function gratuit(){if(!A)return say("Les voix gratuites marchent dans l’APK.");const{l,roles}=repliques();
-if(!l.length)return say("Il manque le script.");noms=Object.keys(roles);if(occupe)return;occupe=true;say("Création des voix…");A.voixTel(JSON.stringify(l.map(x=>({r:x.r,t:x.t,h:ton(x.nom,x.r)}))))}
+if(!l.length)return say("Il manque le script.");noms=Object.keys(roles);if(occupe)return;occupe=true;say("Création des voix…");A.voixTel(JSON.stringify(l.map(x=>({r:voixDe(x.nom,x.r),t:x.t,h:ton(x.nom,x.r)}))))}
 function voixPretes(b,m){occupe=false;marques=m;wav=new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}
 function voixRatees(){occupe=false;say("Voix impossibles. Installe une voix française dans les réglages de synthèse vocale du téléphone.")}
 let marques=null,noms=[];
@@ -134,7 +138,7 @@ const date=a=>a?new Date(a).toLocaleDateString("fr-FR",{day:"numeric",month:"lon
 const art=`<svg viewBox="0 0 120 100" aria-hidden="true"><circle cx="92" cy="22" r="11" fill="#ffe9a8"/><path d="M0 100L42 38L84 100Z" fill="#5a3fd6"/><path d="M32 53L42 38L53 54L46 50L40 56Z" fill="#fff"/><path d="M36 100L86 46L130 100Z" fill="#2a1780"/><path d="M75 58L86 46L97 60L89 56L83 63Z" fill="#fff"/><path d="M56 100V78L74 64L92 78V100Z" fill="#ffcf5c"/><path d="M52 80L74 61L96 80L92 84L74 69L56 84Z" fill="#e8467c"/><path d="M69 100V85H79V100Z" fill="#2a1780"/><path d="M0 100Q50 86 120 96V100Z" fill="#f4f0ff"/></svg>`;
 const etape=()=>[
 ()=>`<textarea id="t" style="min-height:260px" aria-label="Ton texte" placeholder="Écris une idée ou colle ton texte (vide : ChatGPT invente)" oninput="saisir(this.value)">${esc(D().script)}</textarea><button onclick="demanderGpt()">Demander à ChatGPT</button><button class="g" onclick="coller()">Coller mon texte</button><button id="ok" style="display:${(D().script||"").trim()?"block":"none"}" onclick="suivant()">Valider</button>`,
-()=>reglages()+`<button onclick="gratuit()">${wav?"Refaire":"Créer"} les voix (gratuit)</button>`+(S.cle?`<button class="g" onclick="voix()">Voix OpenAI (clé API)</button>`:"")+(wav?`<audio controls src="${urlSon()}" style="width:100%;margin-top:12px"></audio><button onclick="D().n=2;go('sp')">Passer à la vidéo</button>`:""),
+()=>reglages()+`<button onclick="gratuit()">${wav?"Regrouper à nouveau":"Tout regrouper"} (gratuit)</button>`+(S.cle?`<button class="g" onclick="voix()">Voix OpenAI (clé API)</button>`:"")+(wav?`<audio controls src="${urlSon()}" style="width:100%;margin-top:12px"></audio><button onclick="D().n=2;go('sp')">Passer à la vidéo</button>`:""),
 ()=>`<p>VYRO enregistre l’audio, puis l’envoie à Claude avec le prompt. Si le texte n’apparaît pas, colle-le : il est déjà copié.</p><button onclick="claude()">${A?"Envoyer à Claude":"Copier le prompt"}</button><button class="g" onclick="D().n=3;go('sp')">J’ai ma vidéo</button>`,
 ()=>ouvre("Ouvrir TikTok","com.zhiliaoapp.musically","https://www.tiktok.com/upload")+`<button onclick="fini()">Épisode terminé</button>`][D().n]();
 const carte=(t,s,f)=>`<button class="card" onclick="${f}"><b>${t}</b><p>${s}</p></button>`;
