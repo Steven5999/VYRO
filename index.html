@@ -1,11 +1,11 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>VYRO</title>
 <meta name="claude:search" content="VYRO, un studio mobile en français pour fabriquer des épisodes animés avec l’IA : script, voix, vidéo et publication. Deux profils, style sombre violet avec projets et navigation en bas.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" media="print" onload="this.media='all'">
 <style>
-@import url(https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap);
 :root{--t:#f6f3ff;--d:#a9a0c8;--v:#9b2cff;--c:#140b33;color-scheme:dark}
-*{box-sizing:border-box;margin:0}:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-body{background:radial-gradient(90% 45% at 110% 5%,#4a0fa8 0,transparent 60%),radial-gradient(80% 40% at -20% 100%,#2a0b7a 0,transparent 60%),#05021a;background-attachment:fixed;color:var(--t);font:15px/1.45 system-ui,sans-serif;min-height:100vh}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}button,a,select,input[type=range]{touch-action:manipulation}:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+body{background:radial-gradient(90% 45% at 110% 5%,#4a0fa8 0,transparent 60%),radial-gradient(80% 40% at -20% 100%,#2a0b7a 0,transparent 60%),#05021a;color:var(--t);font:15px/1.45 system-ui,sans-serif;min-height:100vh}
 main{max-width:460px;margin:auto;padding:20px 18px 110px}
 header{display:flex;align-items:center;gap:12px;font-size:26px;font-weight:600;letter-spacing:7px;margin-bottom:20px}
 h1{font-size:30px;line-height:1.15}h1 b{color:#b23bff}h2{font-size:19px;margin:26px 0 10px}p{color:var(--d);margin:4px 0}
@@ -39,7 +39,7 @@ nav{background:#2b3fd1;border:2px solid #fff}nav button{background:none;color:#f
 @media (prefers-reduced-motion:no-preference){
 @keyframes entre{from{opacity:0;transform:translateY(18px)}}
 @keyframes flotte{50%{transform:translateY(-7px) rotate(3deg)}}
-#v>*{animation:entre .4s ease-out backwards}#v>:nth-child(2){animation-delay:.05s}#v>:nth-child(3){animation-delay:.1s}#v>:nth-child(4){animation-delay:.15s}#v>:nth-child(n+5){animation-delay:.2s}
+#v.neuf>*{animation:entre .4s ease-out backwards}#v.neuf>:nth-child(2){animation-delay:.05s}#v.neuf>:nth-child(3){animation-delay:.1s}#v.neuf>:nth-child(4){animation-delay:.15s}#v.neuf>:nth-child(n+5){animation-delay:.2s}
 .hero img{animation:flotte 3.5s ease-in-out infinite}
 button,a.b{transition:transform .12s,background-color .2s,color .2s}button:active,a.b:active{transform:scale(.96)}
 }
@@ -79,13 +79,15 @@ try{S={...S,...JSON.parse(localStorage.vyro||"{}")}}catch(e){}
 if(S.p=="cle")S.p="studio";
 const $=s=>document.querySelector(s),A=window.Android,save=()=>{try{delete S.gk;delete S.cle;delete S.cles;delete S.conso;delete S.budgets;delete S.noms;delete S.nomsVoix;delete S.pc;for(const x of Object.values(S.d))delete x.wan;localStorage.vyro=JSON.stringify(S)}catch(e){}};
 for(const x of Object.values(S.d)){delete x.cle;delete x.cles}
+let attente=0;const saveTard=()=>{clearTimeout(attente);attente=setTimeout(save,400)};
+window.onpagehide=document.onvisibilitychange=()=>save();
 const D=()=>S.d[S.u]||(S.d[S.u]={n:0,idee:"",script:""});
 const say=t=>$("#m").textContent=t,go=p=>{S.p=p;save();draw();say("");scrollTo(0,0)};
 function copy(t){if(!t)return say("Rien à copier.");if(A){A.copy(t);return say("Copié.")}navigator.clipboard.writeText(t).then(()=>say("Copié."),()=>say("Copie refusée."))}
 const prompt_=()=>P.replace("[ta règle, ou vide = invente]",()=>D().idee);
 const ouvre=(nom,pkg,url)=>A?`<button class="g" onclick="A.app('${pkg}','${url}')">${nom}</button>`:`<a class="b g" target="_blank" rel="noopener" href="${url}">${nom}</a>`;
 const esc=t=>String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
-const champ=(k,l)=>`<textarea aria-label="${l}" placeholder="${l}" oninput="D().${k}=this.value;D().at=Date.now();save()">${esc(D()[k])}</textarea>`;
+const champ=(k,l)=>`<textarea aria-label="${l}" placeholder="${l}" oninput="D().${k}=this.value;D().at=Date.now();saveTard()">${esc(D()[k])}</textarea>`;
 let wav=null,occupe=false;
 let son=null,sonUrl="";
 const urlSon=()=>{if(son!==wav){if(sonUrl)URL.revokeObjectURL(sonUrl);son=wav;sonUrl=URL.createObjectURL(wav)}return sonUrl};
@@ -103,7 +105,7 @@ s(0,"RIFF");v.setUint32(4,36+n,true);s(8,"WAVEfmt ");v.setUint32(16,16,true);v.s
 function garder(){const f=new FileReader();f.onload=()=>A.save(f.result.split(",")[1]);f.readAsDataURL(wav)}
 const histoire=()=>{const a=P.indexOf("## MODE SCRIPT"),b=P.indexOf("## MODE VIDÉO");return a<0||b<a?prompt_():"Écris l’histoire.\n\nIdée : "+(D().idee||"invente")+"\n\n"+P.slice(a,b).replace("## MODE SCRIPT","").trim()};
 const consigne=()=>histoire()+"\n\nPour ce script seulement : une réplique par ligne au format PRÉNOM: texte. La narration est sous le nom NARRATEUR.";
-function saisir(v){D().script=v;D().at=Date.now();wav=null;save();const b=$("#ok");if(b)b.style.display=v.trim()?"block":"none"}
+function saisir(v){D().script=v;D().at=Date.now();wav=null;saveTard();const b=$("#ok");if(b)b.style.display=v.trim()?"block":"none"}
 function demanderGpt(){const t=(D().script||"").trim();if(!/^\**\s*NARRATEUR\s*\**\s*:/im.test(t))D().idee=t;save();gpt()}
 async function coller(){let t="";try{t=A?A.paste():await navigator.clipboard.readText()}catch(e){}if(!t)return say("Rien à coller. Copie d’abord ton texte.");saisir(t);draw()}
 function gpt(){if(!A)return copy(consigne());D().gpt=1;save();A.chatgpt(consigne())}
@@ -121,7 +123,8 @@ function reglages(){const{l,roles}=repliques();if(!l.length)return"";
 return Object.keys(roles).map((nom,i)=>l.some(x=>x.nom==nom)?`<div class="card"><b>${esc(nom)}</b><p>Grave ↔ aigu</p><input type="range" min="0.5" max="2" step="0.05" value="${ton(nom,roles[nom])}" aria-label="Hauteur de la voix de ${esc(nom)}" onchange="regler(${i},this.value)"><button class="g" onclick="ecouter(${i})">▶ Écouter ses répliques</button><select aria-label="Voix de ${esc(nom)}" onchange="choisirVoix(${i},this.value)"><option value="">Voix par défaut</option>${(S.mesVoix||[]).map(v=>`<option value="${v.id}"${maVoix(nom)==v?" selected":""}>${esc(v.nom)}</option>`).join("")}</select></div>`:"").join("")+`<button class="g" onclick="go('voix')">Mes voix</button>`}
 function gratuit(){if(!A)return say("Les voix gratuites marchent dans l’APK.");const{l,roles}=repliques();
 if(!l.length)return say("Il manque le script.");noms=Object.keys(roles);if(occupe)return;occupe=true;say("Création des voix…");A.voixTel(JSON.stringify(l.map(x=>({r:voixDe(x.nom,x.r),t:x.t,h:ton(x.nom,x.r),...rvc(maVoix(x.nom))}))))}
-function voixPretes(b,m){occupe=false;marques=m;wav=new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}
+function octets(b){const t=atob(b),n=t.length,o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=t.charCodeAt(i);return o}
+function voixPretes(b,m){occupe=false;marques=m;wav=new Blob([octets(b)],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}
 function voixRatees(m){occupe=false;say(m||"Voix impossibles. Installe une voix française dans les réglages de synthèse vocale du téléphone.")}
 const rvc=v=>v&&v.pth?{id:v.id,dt:v.dt||0}:{};
 const avance=(t,p)=>say(t+" : "+p+" %");
@@ -158,6 +161,8 @@ function tester(i){if(!A)return say("Les voix s’écoutent dans l’APK.");cons
 function regleTon(i,v){voix()[i].dt=+v;refaireVoix()}
 function choisirVoix(i,v){const{roles}=repliques(),nom=Object.keys(roles)[i],refaire=wav;(D().voix||(D().voix={}))[nom]=v;wav=null;marques=null;save();if(refaire){const y=scrollY;draw();scrollTo(0,y)}ecouter(i)}
 const pageVoix=()=>`<h1>Mes voix</h1><p>Communes à Steven et Ayron.</p>`+(voix().length?"":`<div class="card">Aucune voix. Ajoute la première.</div>`)+voix().map((x,i)=>`<div class="card vx"><input aria-label="Nom de la voix" value="${esc(x.nom)}" onchange="renommer(${i},this.value)"><p>Fichier : ${x.pth?esc(x.pth):"aucun .pth"}</p><button onclick="choisirPth(${i})">${x.pth?"Changer":"Choisir"} le .pth</button>${x.pth?`<p>Hauteur : ${x.dt>0?"+":""}${x.dt||0} demi-tons (homme vers femme : environ +12)</p><input type="range" min="-12" max="12" step="1" value="${x.dt||0}" aria-label="Hauteur de ${esc(x.nom)}" onchange="regleTon(${i},this.value)">`:""}<p>${x.pth?"Voix de départ":"Son de la voix"}</p><select aria-label="Son de ${esc(x.nom)}" onchange="changerBase(${i},this.value)">${[0,1,2,3,4,5,6,7].map(k=>`<option value="${k}"${x.base==k?" selected":""}>Voix du téléphone ${k+1}</option>`).join("")}</select><button onclick="tester(${i})">▶ Écouter</button><button onclick="supprimerVoix(${i})">Supprimer</button></div>`).join("")+`<button onclick="ajouterVoix()">+ Ajouter une voix</button><button class="g" onclick="go(S.u?'studio':'home')">Retour</button>`;
+let vue="";
+function retour(){if($("#u").innerHTML){$("#u").innerHTML="";return true}if(S.p=="home")return false;go(S.p=="studio"||!S.u?"home":"studio");return true}
 function draw(){const p=S.p,d=S.u?D():{};let h;
 if(p=="home")h=`<div class="accueil">${ampoule}<h1>Qui crée<br>aujourd’hui ?</h1><i></i><em></em><s></s></div>`+["Steven","Ayron"].map(u=>`<button class="qui" onclick="entrer('${u}')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="5" fill="#0a2be0"/><path d="M2 20q0-7 10-7t10 7q0 2-10 2T2 20z" fill="#0a2be0"/></svg></span>${u}<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="#0a2be0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>`).join("")+`<button class="qui" onclick="go('voix')">Mes voix</button>`;
 else if(p=="voix")h=pageVoix();
@@ -165,7 +170,7 @@ else if(p=="studio")h=`<h1>Studio de <b>${S.u}</b></h1><p>Crée, imagine, partag
 else if(p=="videos")h=`<h1>Mes <b>vidéos</b></h1>`+((d.hist||[]).map((x,i)=>carte(esc(x.t),date(x.at)+" · toucher pour copier le script",`copy(D().hist[${i}].s)`)).join("")||`<p>Termine un épisode pour le retrouver ici.</p>`);
 else if(p=="profil")h=`<h1>Profil de <b>${S.u}</b></h1><button class="g" onclick="go('home')">Changer de créateur</button><h2>Voir mon usage officiel</h2><p>Solde et limites réels : sur les sites. Pour changer de compte ChatGPT ou Claude, fais-le dans leur application.</p>`+lien("Ouvrir ElevenLabs","https://elevenlabs.io/app")+lien("Usage Claude","https://claude.ai/settings/usage")+lien("Ouvrir ChatGPT","https://chatgpt.com");
 else h=`<h1>South <b>Park</b></h1><ol>${["Script","Voix","Vidéo","TikTok"].map((n,i)=>`<li class="${i==d.n?"on":""}"><button onclick="D().n=${i};go('sp')">${n}</button></li>`).join("")}</ol>`+etape();
-$("#v").innerHTML=h;const b=$("#b");b.hidden=p=="home"||p=="voix";b.style.display=b.hidden?"none":"flex";
+const cle=p+"/"+S.u+"/"+(p=="sp"?d.n:"");$("#v").className=cle==vue?"":"neuf";vue=cle;$("#v").innerHTML=h;const b=$("#b");b.hidden=p=="home"||p=="voix";b.style.display=b.hidden?"none":"flex";
 b.innerHTML=[["studio","Accueil"],["videos","Mes vidéos"],["profil","Profil"]].map(x=>`<button class="${p==x[0]?"on":""}" onclick="go('${x[0]}')">${x[1]}</button>`).join("");}
 function dispo(n){$("#u").innerHTML=`<div class="card" role="dialog" aria-modal="true" style="margin:0 0 18px"><b>Nouvelle version disponible (${n})</b><p id="e">Tes épisodes restent en place.</p><button id="mb" onclick="lancer()">Mettre à jour</button><button class="g" onclick="$('#u').innerHTML=''">Plus tard</button></div>`}
 function lancer(){$("#mb").disabled=true;$("#mb").textContent="Téléchargement…";A.maj()}
