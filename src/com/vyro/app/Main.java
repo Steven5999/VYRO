@@ -58,22 +58,6 @@ public class Main extends Activity {
  @JavascriptInterface public void chatgpt(String t){copy(t);
   try{startActivity(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t).setPackage("com.openai.chatgpt"));}
   catch(Exception e){app("","https://chatgpt.com");}}
- @JavascriptInterface public void chercherPC(){new Thread(new Runnable(){public void run(){
-  final java.util.concurrent.atomic.AtomicReference<String> trouve=new java.util.concurrent.atomic.AtomicReference<String>("");
-  java.util.concurrent.ExecutorService ex=java.util.concurrent.Executors.newFixedThreadPool(48);
-  try{for(NetworkInterface n:java.util.Collections.list(NetworkInterface.getNetworkInterfaces())){
-    if(!n.isUp()||!n.getName().startsWith("wlan"))continue;
-    for(InetAddress a:java.util.Collections.list(n.getInetAddresses())){
-     if(!(a instanceof Inet4Address)||!a.isSiteLocalAddress())continue;
-     String ip=a.getHostAddress();String debut=ip.substring(0,ip.lastIndexOf('.')+1);
-     for(int port:new int[]{8188,8000})for(int k=1;k<255;k++){final String h=debut+k+":"+port;ex.execute(new Runnable(){public void run(){
-       if(trouve.get().length()>0)return;
-       try{HttpURLConnection c=(HttpURLConnection)new URL("http://"+h+"/system_stats").openConnection();c.setConnectTimeout(600);c.setReadTimeout(2000);
-        if(c.getResponseCode()==200&&new String(read(c.getInputStream()),"UTF-8").contains("comfyui_version"))trouve.compareAndSet("",h);
-       }catch(Exception e){}}});}}}
-   ex.shutdown();ex.awaitTermination(60,java.util.concurrent.TimeUnit.SECONDS);
-  }catch(Exception e){}
-  ex.shutdownNow();js("pcTrouve('"+trouve.get()+"')");}}).start();}
  android.speech.tts.TextToSpeech tts;
  @JavascriptInterface public void voixTel(final String lignes){
   tts=new android.speech.tts.TextToSpeech(this,new android.speech.tts.TextToSpeech.OnInitListener(){public void onInit(final int etat){

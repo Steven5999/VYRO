@@ -1,7 +1,7 @@
 set -e
 : "${PROMPT:?secret PROMPT manquant}" "${KEY:?cle manquante}"
 mkdir -p out/obj out/assets
-cp index.html logo.png ayron.js ayron.jpg out/assets/
+cp index.html ayron.js ayron.jpg out/assets/
 [ -f south.jpg ] && cp south.jpg out/assets/
 sed -i 's/^const histoire=/let histoire=/;s/^const video=/let video=/;s#^</script></body></html>#</script><script src="ayron.js"></script></body></html>#' out/assets/index.html
 python3 -c 'import os,json;open("out/assets/prompt.js","w").write("const P="+json.dumps(os.environ["PROMPT"],ensure_ascii=False)+";")'
