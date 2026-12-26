@@ -36,6 +36,13 @@ button.hero{background:#fff;color:#1b2a9e;border-radius:99px;padding:24px 28px;m
 input,textarea{border:2px solid #fff}input::placeholder,textarea::placeholder{color:#dfe3ff}
 nav{background:#2b3fd1;border:2px solid #fff}nav button{background:none;color:#fff;font-size:11px}nav button.on{background:#fff;color:#1b2a9e}
 #m{color:#ffe66d}
+@media (prefers-reduced-motion:no-preference){
+@keyframes entre{from{opacity:0;transform:translateY(18px)}}
+@keyframes flotte{50%{transform:translateY(-7px) rotate(3deg)}}
+#v>*{animation:entre .4s ease-out backwards}#v>:nth-child(2){animation-delay:.05s}#v>:nth-child(3){animation-delay:.1s}#v>:nth-child(4){animation-delay:.15s}#v>:nth-child(n+5){animation-delay:.2s}
+.hero img{animation:flotte 3.5s ease-in-out infinite}
+button,a.b{transition:transform .12s,background-color .2s,color .2s}button:active,a.b:active{transform:scale(.96)}
+}
 </style></head><body><main><header>VYRO</header><div id="u"></div><div id="v"></div><p id="m" role="status"></p></main><nav id="b"></nav>
 <script src="prompt.js"></script>
 <script>
