@@ -45,6 +45,8 @@ button,a.b{transition:transform .12s,background-color .2s,color .2s}button:activ
 }
 input[type=range]{accent-color:#fff;padding:0;border:0;background:none}
 li{min-width:0}li button{padding-left:0;padding-right:0}
+#u:not(:empty){position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:#000a}
+#u .card{margin:0!important;max-width:360px;padding:24px;background:#2b3fd1;border-radius:24px;text-align:center}
 </style></head><body><main><header>VYRO</header><div id="u"></div><div id="v"></div><p id="m" role="status"></p></main><nav id="b"></nav>
 <script src="prompt.js"></script>
 <script>
@@ -151,7 +153,7 @@ else if(p=="profil")h=`<h1>Profil de <b>${S.u}</b></h1><div class="card">OpenAI 
 else h=`<h1>South <b>Park</b></h1><ol>${["Script","Voix","Vidéo","TikTok"].map((n,i)=>`<li class="${i==d.n?"on":""}"><button onclick="D().n=${i};go('sp')">${n}</button></li>`).join("")}</ol>`+etape();
 $("#v").innerHTML=h;const b=$("#b");b.hidden=p=="home"||p=="cle";b.style.display=b.hidden?"none":"flex";
 b.innerHTML=[["studio","Accueil"],["videos","Mes vidéos"],["profil","Profil"]].map(x=>`<button class="${p==x[0]?"on":""}" onclick="go('${x[0]}')">${x[1]}</button>`).join("");}
-function dispo(n){$("#u").innerHTML=`<div class="card" style="margin:0 0 18px"><b>Nouvelle version disponible (${n})</b><p id="e">Tes épisodes et ta clé restent en place.</p><button id="mb" onclick="lancer()">Mettre à jour</button></div>`}
+function dispo(n){$("#u").innerHTML=`<div class="card" role="dialog" aria-modal="true" style="margin:0 0 18px"><b>Nouvelle version disponible (${n})</b><p id="e">Tes épisodes et ta clé restent en place.</p><button id="mb" onclick="lancer()">Mettre à jour</button><button class="g" onclick="$('#u').innerHTML=''">Plus tard</button></div>`}
 function lancer(){$("#mb").disabled=true;$("#mb").textContent="Téléchargement…";A.maj()}
 function etatMaj(t){$("#e").textContent=t;$("#mb").disabled=false;$("#mb").textContent="Mettre à jour"}
 if(!S.u)S.p="home";draw();if(A&&A.chercher)A.chercher();
