@@ -6,7 +6,7 @@
 *{box-sizing:border-box;margin:0}:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 body{background:radial-gradient(90% 45% at 110% 5%,#4a0fa8 0,transparent 60%),radial-gradient(80% 40% at -20% 100%,#2a0b7a 0,transparent 60%),#05021a;background-attachment:fixed;color:var(--t);font:15px/1.45 system-ui,sans-serif;min-height:100vh}
 main{max-width:460px;margin:auto;padding:20px 18px 110px}
-header{display:flex;align-items:center;gap:12px;font-size:26px;font-weight:600;letter-spacing:7px;margin-bottom:20px}header img{width:54px;height:54px;border-radius:14px}
+header{display:flex;align-items:center;gap:12px;font-size:26px;font-weight:600;letter-spacing:7px;margin-bottom:20px}
 h1{font-size:30px;line-height:1.15}h1 b{color:#b23bff}h2{font-size:19px;margin:26px 0 10px}p{color:var(--d);margin:4px 0}
 button,a.b{display:block;width:100%;margin-top:10px;padding:14px;border:0;border-radius:99px;background:linear-gradient(95deg,#5b2bf0,#c41cf0);color:#fff;font:700 15px system-ui;text-align:center;text-decoration:none;cursor:pointer}
 .g,.card{background:var(--c);border:1px solid #3a2378;border-radius:18px}.card{display:block;width:100%;padding:16px;text-align:left;margin-top:10px;color:var(--t)}
@@ -17,12 +17,12 @@ ol{display:flex;gap:6px;list-style:none;padding:0;margin:16px 0}li{flex:1}li but
 input,textarea{width:100%;margin-top:10px;padding:13px;border:1px solid #3a2378;border-radius:14px;background:var(--c);color:inherit;font:inherit}textarea{min-height:120px}
 nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:436px;margin:auto;display:flex;padding:6px;border-radius:99px;background:#140b33ee;border:1px solid #3a2378}nav button{margin:0;background:none}nav button.on{background:#3b1696}
 #m{overflow-wrap:anywhere;color:#e6b8ff;font-weight:700;min-height:24px;margin-top:10px}
-</style></head><body><main><header><img src="logo.png" alt="">VYRO</header><div id="u"></div><div id="v"></div><p id="m" role="status"></p></main><nav id="b"></nav>
+</style></head><body><main><header>VYRO</header><div id="u"></div><div id="v"></div><p id="m" role="status"></p></main><nav id="b"></nav>
 <script src="prompt.js"></script>
 <script>
 let S={u:"",p:"home",d:{}};
 try{S={...S,...JSON.parse(localStorage.vyro||"{}")}}catch(e){}
-const $=s=>document.querySelector(s),A=window.Android,save=()=>{try{localStorage.vyro=JSON.stringify(S)}catch(e){}};
+const $=s=>document.querySelector(s),A=window.Android,save=()=>{try{delete S.gk;delete S.pc;for(const x of Object.values(S.d))delete x.wan;localStorage.vyro=JSON.stringify(S)}catch(e){}};
 for(const x of Object.values(S.d)){const l=[...(x.cles||[]),...(x.cle?[x.cle]:[])];if(l.length){S.cles=[...new Set([...(S.cles||[]),...l])];S.cle=S.cle||x.cle||l[0]}delete x.cle;delete x.cles}
 const D=()=>S.d[S.u]||(S.d[S.u]={n:0,idee:"",script:""});
 const say=t=>$("#m").textContent=t,go=p=>{S.p=p;save();draw();say("");scrollTo(0,0)};
@@ -38,17 +38,28 @@ if(!S.cle){say("Ajoute ta clé API dans ton profil.");return false}return !occup
 const cles=()=>S.cles||(S.cles=[]);
 async function essai(f){const l=cles(),i=Math.max(0,l.indexOf(S.cle));let err=Error("aucune clé");
 for(let n=0;n<l.length;n++){const k=l[(i+n)%l.length];try{const r=await f(k);S.cle=k;save();return r}catch(e){err=e;if(n+1<l.length)say("Cette clé échoue, essai de la suivante…")}}throw err}
+const mois=()=>new Date().toISOString().slice(0,7);
+let son=null,sonUrl="";
+const urlSon=()=>{if(son!==wav){if(sonUrl)URL.revokeObjectURL(sonUrl);son=wav;sonUrl=URL.createObjectURL(wav)}return sonUrl};
+const conso=k=>{const c=(S.conso||(S.conso={}))[k];return c&&c.m==mois()?c.t:0};
+function compter(k,t){if(!t)return;const v=conso(k)+t;S.conso[k]={m:mois(),t:v};save()}
+const nb=n=>n.toLocaleString("fr-FR");
+function nommer(i,v){(S.noms||(S.noms={}))[cles()[i]]=v.trim();save()}
+function budget(i,v){(S.budgets||(S.budgets={}))[cles()[i]]=Math.max(0,parseInt(v,10)||0);save();draw()}
+function choisir(i){S.cle=cles()[i];save();draw()}
+function compte(k,i){const u=conso(k),b=(S.budgets||{})[k]||0;return`<div class="card"><b>Compte ${i+1} · sk-…${esc(k.slice(-4))}</b><input aria-label="Nom du compte" placeholder="Nom du compte" value="${esc((S.noms||{})[k]||"")}" onchange="nommer(${i},this.value)"><p>Utilisé par VYRO ce mois-ci : ${nb(u)} tokens</p>${b?`<p>Reste sur ta limite : ${nb(Math.max(0,b-u))} tokens</p>`:""}<input type="number" min="0" aria-label="Ma limite mensuelle en tokens" placeholder="Ma limite mensuelle (tokens)" value="${b||""}" onchange="budget(${i},this.value)">${k==S.cle?"<p>✓ Compte actif</p>":`<button onclick="choisir(${i})">Utiliser ce compte</button>`}<button class="g" onclick="retirer(${i})">Retirer</button></div>`}
+const lien=(t,u)=>A?`<button class="g" onclick="A.app('','${u}')">${t}</button>`:`<a class="b g" target="_blank" rel="noopener" href="${u}">${t}</a>`;
 function retirer(i){const l=cles();l.splice(i,1);if(!l.includes(S.cle))S.cle=l[0]||"";save();draw()}
 async function ecrire(){if(!pret())return;occupe=true;const d=D();say("Écriture du script…");
 try{const j=await essai(async k=>{const r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+k,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-6-luna",messages:[{role:"user",content:consigne()}]})});
-const j=await r.json();if(!r.ok)throw Error(j.error.message);return j});d.script=j.choices[0].message.content;wav=null;save();draw();say("Script prêt. Relis-le.")}
+const j=await r.json();if(!r.ok)throw Error(j.error.message);compter(k,j.usage&&j.usage.total_tokens);return j});d.script=j.choices[0].message.content;wav=null;save();draw();say("Script prêt. Relis-le.")}
 catch(e){say("Script impossible : "+e.message)}occupe=false}
 const dire=(cle,voice,texte)=>new Promise((ok,ko)=>{const w=new WebSocket("wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini",["realtime","openai-insecure-api-key."+cle]),sons=[];
 const t=setTimeout(()=>fin("délai dépassé"),60000),fin=err=>{clearTimeout(t);w.onclose=null;w.close();err?ko(Error(err)):ok(sons)},envoie=o=>w.send(JSON.stringify(o));
 w.onopen=()=>{envoie({type:"session.update",session:{type:"realtime",output_modalities:["audio"],instructions:"Tu es comédien de dessin animé français. Lis exactement le texte reçu, sans rien ajouter ni répondre.",audio:{output:{voice,format:{type:"audio/pcm",rate:24000}}}}});
 envoie({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_text",text:texte}]}});envoie({type:"response.create"})};
 w.onmessage=m=>{const e=JSON.parse(m.data);if(e.type=="response.output_audio.delta")sons.push(Uint8Array.from(atob(e.delta),c=>c.charCodeAt(0)));
-if(e.type=="error")fin(e.error.message);if(e.type=="response.done")fin(e.response.status=="completed"?"":"réponse incomplète")};
+if(e.type=="error")fin(e.error.message);if(e.type=="response.done")compter(cle,e.response.usage&&e.response.usage.total_tokens),fin(e.response.status=="completed"?"":"réponse incomplète")};
 w.onclose=()=>fin("connexion refusée ou coupée")});
 function entete(n){const v=new DataView(new ArrayBuffer(44)),s=(o,x)=>[...x].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
 s(0,"RIFF");v.setUint32(4,36+n,true);s(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,"data");v.setUint32(40,n,true);return v.buffer}
@@ -80,72 +91,7 @@ if(!l.length)return say("Il manque le script.");noms=Object.keys(roles);if(occup
 function voixPretes(b,m){occupe=false;marques=m;wav=new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}
 function voixRatees(){occupe=false;say("Voix impossibles. Installe une voix française dans les réglages de synthèse vocale du téléphone.")}
 let marques=null,noms=[];
-// Voix naturelles : API Gemini (offre gratuite, avec quotas)
-const VOIXG=["Charon","Puck","Kore","Fenrir","Leda","Orus","Aoede","Zephyr"];
-function cleG(v){S.gk=v.trim();save()}
-const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
-const dejaG={};
-async function direG(groupe){const cle=JSON.stringify(groupe);if(dejaG[cle])return dejaG[cle];
-const noms=[...new Set(groupe.map(x=>x.v))],duo=noms.length>1,voix=v=>({prebuiltVoiceConfig:{voiceName:v}});
-const corps=JSON.stringify({contents:[{role:"user",parts:groupe.map(x=>duo?{text:x.t,speechMetadata:{speaker:x.v}}:{text:x.t+" <short pause>"})}],generationConfig:{responseModalities:["AUDIO"],responseFormat:{audio:{mimeType:"AUDIO_L16",sampleRate:24000}},speechConfig:duo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:noms.map(v=>({speaker:v,voiceConfig:voix(v)}))}}:{voiceConfig:voix(noms[0])}}});
-for(const modele of ["gemini-3.8-flash-tts","gemini-3.8-flash-lite-tts"]){for(let n=0;n<3;n++){
-const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+modele+":generateContent",{method:"POST",headers:{"x-goog-api-key":S.gk,"Content-Type":"application/json"},body:corps});
-const j=await r.json();
-if(r.ok)return dejaG[cle]=Uint8Array.from(atob(j.candidates[0].content.parts[0].inlineData.data),c=>c.charCodeAt(0));
-if(r.status!=429)throw Error(j.error.message);
-if(/per day/i.test(j.error.message)||n==2)break;
-say("Gemini demande une pause, nouvel essai dans 35 s…");await pause(35000)}}
-throw Error("quota gratuit Gemini épuisé pour aujourd’hui. Utilise « Créer les voix (gratuit) » ou réessaie demain.")}
-// Une requête peut réunir des répliques qui se suivent, avec 2 voix au maximum
-function groupes(l){const g=[];for(const x of l){const v=VOIXG[x.r%VOIXG.length],d=g[g.length-1];
-if(d&&new Set([...d.map(y=>y.v),v]).size<3&&d.reduce((n,y)=>n+y.t.length,0)+x.t.length<1500)d.push({v,t:x.t});else g.push([{v,t:x.t}])}return g}
-async function voixGemini(){if(!S.gk)return say("Colle d’abord ta clé Gemini.");const{l}=repliques();if(!l.length)return say("Il manque le script.");if(occupe)return;occupe=true;const sons=[],g=groupes(l);
-try{for(let i=0;i<g.length;i++){say(`Voix : partie ${i+1} sur ${g.length}…`);sons.push(await direG(g[i]),new Uint8Array(9600))}
-marques=null;wav=new Blob([entete(sons.reduce((t,x)=>t+x.length,0)),...sons],{type:"audio/wav"});draw();say("Voix prêtes. Écoute, puis enregistre.")}
-catch(e){say("Voix impossibles : "+e.message)}occupe=false}
-const blocGemini=()=>`<input type="password" aria-label="Clé Gemini" placeholder="Clé Gemini gratuite" value="${esc(S.gk||"")}" oninput="cleG(this.value)"><button class="g" onclick="A?A.app('','https://aistudio.google.com/apikey'):open('https://aistudio.google.com/apikey')">Obtenir ma clé</button><button onclick="voixGemini()">Voix naturelles (Gemini)</button>`;
-// Recherche automatique du PC sur le Wi-Fi
-let recherche=false;
-function chercherPC(){if(!A||recherche)return;recherche=true;say("Recherche de ton PC sur le Wi-Fi…");A.chercherPC()}
-function pcTrouve(a){recherche=false;if(!a)return say("PC introuvable. Ouvre ComfyUI et vérifie le Wi-Fi.");adresse(a);const e=$("#pc");if(e)e.value=a;say("PC trouvé : "+a);suivre()}
-// Wan 2.2 sur le PC, via ComfyUI
-const base=()=>{let a=(S.pc||"").trim().replace(/\/+$/,"");if(!a)return"";if(!/^https?:\/\//.test(a))a="http://"+a;return/:\d+$/.test(a)?a:a+":8188"};
-function adresse(v){S.pc=v.trim();save()}
-function workflow(texte){return{
-"1":{class_type:"UNETLoader",inputs:{unet_name:"wan2.2_ti2v_5B_fp16.safetensors",weight_dtype:"default"}},
-"2":{class_type:"CLIPLoader",inputs:{clip_name:"umt5_xxl_fp8_e4m3fn_scaled.safetensors",type:"wan"}},
-"3":{class_type:"VAELoader",inputs:{vae_name:"wan2.2_vae.safetensors"}},
-"4":{class_type:"ModelSamplingSD3",inputs:{model:["1",0],shift:8}},
-"5":{class_type:"CLIPTextEncode",inputs:{clip:["2",0],text:texte}},
-"6":{class_type:"CLIPTextEncode",inputs:{clip:["2",0],text:"texte, sous-titres, logo, flou, image fixe, mauvaise qualité, mains déformées, membres en trop"}},
-"7":{class_type:"Wan22ImageToVideoLatent",inputs:{vae:["3",0],width:704,height:1280,length:121,batch_size:1}},
-"8":{class_type:"KSampler",inputs:{model:["4",0],positive:["5",0],negative:["6",0],latent_image:["7",0],seed:Math.floor(Math.random()*1e15),steps:20,cfg:5,sampler_name:"uni_pc",scheduler:"simple",denoise:1}},
-"9":{class_type:"VAEDecode",inputs:{samples:["8",0],vae:["3",0]}},
-"10":{class_type:"CreateVideo",inputs:{images:["9",0],fps:24}},
-"11":{class_type:"SaveVideo",inputs:{video:["10",0],filename_prefix:"vyro/clip",format:"auto",codec:"auto"}}}}
 const STYLE_AYRON="dessin animé en 2D (pas de 3D), extrêmement détaillé, personnages originaux à la peau jaune aux proportions réalistes, cheveux et plis de vêtements dessinés en détail, yeux expressifs avec reflets, riches dégradés de couleur, ombres douces et lumière naturelle, formes organiques et courbes, jamais géométriques, décors peints avec beaucoup de détails au premier plan comme à l’arrière-plan";
-const scene=x=>(S.u=="Ayron"?"Animation comique, "+STYLE_AYRON+", format vertical. ":"Dessin animé comique en 2D, couleurs vives, personnages entièrement originaux, format vertical. ")+(D().idee?"Histoire : "+D().idee+". ":"")+(x.nom=="NARRATEUR"?"Scène : ":"Le personnage "+x.nom+" parle avec des gestes expressifs : ")+x.t;
-function blocWan(){return`<h2>Créer avec Wan (mon PC)</h2><p>ComfyUI doit être ouvert sur ton PC, sur le même Wi-Fi. Clips de 5 secondes, sans le son.</p><input id="pc" aria-label="Adresse du PC" placeholder="Adresse du PC, ex. 192.168.1.20" value="${esc(S.pc||"")}" oninput="adresse(this.value)"><button class="g" onclick="chercherPC()">Trouver mon PC automatiquement</button><button class="g" onclick="tester()">Tester la connexion</button><button class="g" onclick="creerClips(1)">Créer un clip d’essai</button><button onclick="creerClips(0)">Créer un clip par réplique</button><div id="wan">${listeClips()}</div>`}
-const listeClips=()=>(D().wan||[]).map((c,i)=>`<div class="card"><b>Clip ${i+1}</b><p>${esc(c.t)}</p>${c.url?`<video controls preload="metadata" src="${esc(c.url)}" style="width:100%;border-radius:12px"></video>`:`<p>${c.err?"Échec : "+esc(c.err):"En cours sur le PC…"}</p>`}</div>`).join("");
-function montrer(){const e=$("#wan");if(e)e.innerHTML=listeClips()}
-async function tester(){if(!base())return say("Écris l’adresse de ton PC.");say("Connexion…");
-try{const r=await fetch(base()+"/system_stats");if(!r.ok)throw 0;say("PC connecté.");suivre()}catch(e){say("PC introuvable. Vérifie l’adresse, le Wi-Fi et les réglages de ComfyUI.")}}
-let envoi=false;
-async function creerClips(essai){if(!base())return say("Écris l’adresse de ton PC.");let{l}=repliques();if(!l.length)return say("Il manque le texte.");if(envoi)return;envoi=true;if(essai)l=l.slice(0,1);
-const d=D();d.wan=[];montrer();
-try{for(let i=0;i<l.length;i++){say(`Envoi du clip ${i+1} sur ${l.length}…`);
-const r=await fetch(base()+"/prompt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:workflow(scene(l[i]))})});
-const j=await r.json().catch(()=>({}));if(!r.ok){const n=Object.values(j.node_errors||{})[0];throw Error(n?n.errors.map(x=>x.details||x.message).join(", "):(j.error&&j.error.message)||"refus de ComfyUI")}
-d.wan.push({id:j.prompt_id,t:l[i].t});save();montrer()}
-say("Envoyé. Ton PC travaille, cela peut prendre plusieurs minutes par clip.")}
-catch(e){say("Envoi impossible : "+e.message)}envoi=false;suivre()}
-let minuteur=null;
-async function suivre(){clearTimeout(minuteur);const d=D(),reste=(d.wan||[]).filter(c=>!c.url&&!c.err);if(!reste.length||!base())return;
-for(const c of reste){try{const h=(await(await fetch(base()+"/history/"+c.id)).json())[c.id];if(!h)break;
-const f=Object.values(h.outputs||{}).flatMap(o=>Object.values(o).flat()).find(x=>x&&x.filename);
-if(f){c.url=base()+"/view?"+new URLSearchParams({filename:f.filename,subfolder:f.subfolder||"",type:f.type||"output"});save();montrer()}
-else if(h.status&&h.status.status_str=="error"){c.err="voir la fenêtre ComfyUI";save();montrer()}}catch(e){break}}
-minuteur=setTimeout(suivre,5000)}
 async function cle(k){k=k.trim();if(!k.startsWith("sk-"))return say("Une clé OpenAI commence par sk-.");say("Vérification de la clé…");
 try{const r=await fetch("https://api.openai.com/v1/models",{headers:{Authorization:"Bearer "+k}});if(!r.ok)return say("OpenAI refuse cette clé.");const l=cles();if(!l.includes(k))l.push(k);S.cle=k;D().attente=0;go("studio");say("OpenAI connecté.")}catch(e){say("Pas de connexion internet.")}}
 function demander(){D().attente=1;save();A.app("","https://platform.openai.com/api-keys")}
@@ -162,8 +108,8 @@ const date=a=>a?new Date(a).toLocaleDateString("fr-FR",{day:"numeric",month:"lon
 const art=`<svg viewBox="0 0 120 100" aria-hidden="true"><circle cx="92" cy="22" r="11" fill="#ffe9a8"/><path d="M0 100L42 38L84 100Z" fill="#5a3fd6"/><path d="M32 53L42 38L53 54L46 50L40 56Z" fill="#fff"/><path d="M36 100L86 46L130 100Z" fill="#2a1780"/><path d="M75 58L86 46L97 60L89 56L83 63Z" fill="#fff"/><path d="M56 100V78L74 64L92 78V100Z" fill="#ffcf5c"/><path d="M52 80L74 61L96 80L92 84L74 69L56 84Z" fill="#e8467c"/><path d="M69 100V85H79V100Z" fill="#2a1780"/><path d="M0 100Q50 86 120 96V100Z" fill="#f4f0ff"/></svg>`;
 const etape=()=>[
 ()=>`<textarea id="t" style="min-height:260px" aria-label="Ton texte" placeholder="Écris une idée ou colle ton texte (vide : ChatGPT invente)" oninput="saisir(this.value)">${esc(D().script)}</textarea><button onclick="demanderGpt()">Demander à ChatGPT</button><button class="g" onclick="coller()">Coller mon texte</button><button id="ok" style="display:${(D().script||"").trim()?"block":"none"}" onclick="suivant()">Valider</button>`,
-()=>reglages()+blocGemini()+`<button onclick="gratuit()">${wav?"Refaire":"Créer"} les voix (gratuit)</button>`+(S.cle?`<button class="g" onclick="voix()">Voix OpenAI (clé API)</button>`:"")+(wav?`<audio controls src="${URL.createObjectURL(wav)}" style="width:100%;margin-top:12px"></audio><button onclick="D().n=2;go('sp')">Passer à la vidéo</button>`:""),
-()=>`<p>VYRO enregistre l’audio, puis l’envoie à Claude avec le prompt. Si le texte n’apparaît pas, colle-le : il est déjà copié.</p><button onclick="claude()">${A?"Envoyer à Claude":"Copier le prompt"}</button><button class="g" onclick="D().n=3;go('sp')">J’ai ma vidéo</button>`+blocWan(),
+()=>reglages()+`<button onclick="gratuit()">${wav?"Refaire":"Créer"} les voix (gratuit)</button>`+(S.cle?`<button class="g" onclick="voix()">Voix OpenAI (clé API)</button>`:"")+(wav?`<audio controls src="${urlSon()}" style="width:100%;margin-top:12px"></audio><button onclick="D().n=2;go('sp')">Passer à la vidéo</button>`:""),
+()=>`<p>VYRO enregistre l’audio, puis l’envoie à Claude avec le prompt. Si le texte n’apparaît pas, colle-le : il est déjà copié.</p><button onclick="claude()">${A?"Envoyer à Claude":"Copier le prompt"}</button><button class="g" onclick="D().n=3;go('sp')">J’ai ma vidéo</button>`,
 ()=>ouvre("Ouvrir TikTok","com.zhiliaoapp.musically","https://www.tiktok.com/upload")+`<button onclick="fini()">Épisode terminé</button>`][D().n]();
 const carte=(t,s,f)=>`<button class="card" onclick="${f}"><b>${t}</b><p>${s}</p></button>`;
 function draw(){const p=S.p,d=S.u?D():{};let h;
@@ -171,10 +117,10 @@ if(p=="home")h=`<h1>Qui crée<br><b>aujourd’hui ?</b></h1>`+["Steven","Ayron"]
 else if(p=="cle")h=`<h1>Connecte <b>OpenAI</b></h1><p>Pour ${S.u}. Crée une clé, copie-la et reviens : VYRO la récupère. L’usage de l’API est payant.</p><button onclick="demander()">Créer ma clé</button><input type="password" placeholder="Ou colle ta clé ici" aria-label="Clé OpenAI" onchange="cle(this.value)"><button class="g" onclick="go('studio')">Plus tard</button>`;
 else if(p=="studio")h=`<h1>Studio de <b>${S.u}</b></h1><p>Crée, imagine, partage.</p>`+(S.u=="Steven"?`<div class="hero">${art}<p>✦ Créer une vidéo IA</p><h2>South<br>Park</h2><button onclick="commencer()">Commencer →</button></div><h2>Mes projets</h2>`+carte("South Park","Dernière modification : "+date(d.at),"go('sp')"):`<div class="card">Aucune série pour l’instant.</div>`)+`<h2>Accès rapide</h2><div class="q">${carte("Mes vidéos","Épisodes finis","go('videos')")}${carte("Crédits","OpenAI",A?"A.app('','https://platform.openai.com/settings/organization/billing')":"go('profil')")}${carte("Mon profil",S.u,"go('profil')")}${carte("Changer","Autre créateur","go('home')")}</div>`;
 else if(p=="videos")h=`<h1>Mes <b>vidéos</b></h1>`+((d.hist||[]).map((x,i)=>carte(esc(x.t),date(x.at)+" · toucher pour copier le script",`copy(D().hist[${i}].s)`)).join("")||`<p>Termine un épisode pour le retrouver ici.</p>`);
-else if(p=="profil")h=`<h1>Profil de <b>${S.u}</b></h1><div class="card">OpenAI : ${S.cle?"connecté":"non connecté"}</div>${cles().map((k,i)=>`<div class="card"><b>Clé ${i+1} : sk-…${esc(k.slice(-4))}</b>${k==S.cle?"<p>Utilisée en premier</p>":""}<button class="g" onclick="retirer(${i})">Retirer</button></div>`).join("")}<button onclick="go('cle')">${S.cle?"Ajouter une clé":"Connecter OpenAI"}</button><button class="g" onclick="go('home')">Changer de créateur</button>`;
+else if(p=="profil")h=`<h1>Profil de <b>${S.u}</b></h1><div class="card">OpenAI : ${S.cle?"connecté":"non connecté"}</div>${cles().map(compte).join("")}<button onclick="go('cle')">${S.cle?"Ajouter une clé":"Connecter OpenAI"}</button><button class="g" onclick="go('home')">Changer de créateur</button><h2>Voir mon usage officiel</h2><p>Solde et limites réels : sur les sites. Pour changer de compte ChatGPT ou Claude, fais-le dans leur application.</p>`+lien("Usage API OpenAI","https://platform.openai.com/usage")+lien("Usage Claude","https://claude.ai/settings/usage")+lien("Ouvrir ChatGPT","https://chatgpt.com");
 else h=`<h1>South <b>Park</b></h1><ol>${["Script","Voix","Vidéo","TikTok"].map((n,i)=>`<li class="${i==d.n?"on":""}"><button onclick="D().n=${i};go('sp')">${n}</button></li>`).join("")}</ol>`+etape();
 $("#v").innerHTML=h;const b=$("#b");b.hidden=p=="home"||p=="cle";b.style.display=b.hidden?"none":"flex";
-b.innerHTML=[["studio","Accueil"],["videos","Mes vidéos"],["profil","Profil"]].map(x=>`<button class="${p==x[0]?"on":""}" onclick="go('${x[0]}')">${x[1]}</button>`).join("");if(p=="sp"&&d.n==2&&!S.pc)setTimeout(chercherPC,0)}
+b.innerHTML=[["studio","Accueil"],["videos","Mes vidéos"],["profil","Profil"]].map(x=>`<button class="${p==x[0]?"on":""}" onclick="go('${x[0]}')">${x[1]}</button>`).join("");}
 function dispo(n){$("#u").innerHTML=`<div class="card" style="margin:0 0 18px"><b>Nouvelle version disponible (${n})</b><p id="e">Tes épisodes et ta clé restent en place.</p><button id="mb" onclick="lancer()">Mettre à jour</button></div>`}
 function lancer(){$("#mb").disabled=true;$("#mb").textContent="Téléchargement…";A.maj()}
 function etatMaj(t){$("#e").textContent=t;$("#mb").disabled=false;$("#mb").textContent="Mettre à jour"}
