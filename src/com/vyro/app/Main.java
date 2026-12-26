@@ -41,11 +41,28 @@ public class Main extends Activity {
   if(i==null&&url.startsWith("https://"))i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
   try{startActivity(i);}catch(Exception e){}}
  byte[] son;String texte;ValueCallback<Uri[]> choix;
+ String idPth;
+ @JavascriptInterface public void choisirPth(String id){if(!id.matches("[a-z0-9]+"))return;idPth=id;
+  startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),3);}
+ @JavascriptInterface public void supprimerPth(String id){if(id.matches("[a-z0-9]+"))new File(getFilesDir(),id+".pth").delete();}
+ void copierPth(final Uri u,final String id){new Thread(new Runnable(){public void run(){
+  File tmp=new File(getFilesDir(),id+".tmp");
+  try{String nom=null;android.database.Cursor c=getContentResolver().query(u,new String[]{"_display_name"},null,null,null);
+   if(c!=null){if(c.moveToFirst())nom=c.getString(0);c.close();}
+   if(nom==null)nom=u.getLastPathSegment();
+   if(!nom.toLowerCase(java.util.Locale.ROOT).endsWith(".pth")){js("say('Choisis un fichier .pth.')");return;}
+   js("say('Copie du fichier…')");
+   InputStream in=getContentResolver().openInputStream(u);OutputStream o=new FileOutputStream(tmp);
+   byte[] b=new byte[65536];int n;while((n=in.read(b))>0)o.write(b,0,n);o.close();in.close();
+   if(!tmp.renameTo(new File(getFilesDir(),id+".pth")))throw new IOException();
+   js("pthPret('"+id+"',"+org.json.JSONObject.quote(nom)+")");
+  }catch(Exception e){tmp.delete();js("say('Fichier illisible.')");}}}).start();}
  @JavascriptInterface public String paste(){ClipData d=((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
   if(d==null||d.getItemCount()==0||d.getItemAt(0).getText()==null)return "";return d.getItemAt(0).getText().toString().trim();}
  @JavascriptInterface public void save(String b,String prompt,String nom){son=android.util.Base64.decode(b,0);texte=prompt;
   startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/wav").putExtra(Intent.EXTRA_TITLE,nom),1);}
  protected void onActivityResult(int q,int r,Intent i){
+  if(q==3){if(r==RESULT_OK&&i!=null&&i.getData()!=null&&idPth!=null)copierPth(i.getData(),idPth);return;}
   if(q==2){Uri[] u=null;if(r==RESULT_OK&&i!=null){ClipData d=i.getClipData();
     if(d!=null){u=new Uri[d.getItemCount()];for(int k=0;k<u.length;k++)u[k]=d.getItemAt(k).getUri();}else if(i.getData()!=null)u=new Uri[]{i.getData()};}
    if(choix!=null)choix.onReceiveValue(u);choix=null;return;}if(r!=RESULT_OK||i==null||son==null)return;
