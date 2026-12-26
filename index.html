@@ -16,13 +16,14 @@ button,a.b{display:block;width:100%;margin-top:10px;padding:14px;border:0;border
 ol{display:flex;gap:6px;list-style:none;padding:0;margin:16px 0}li{flex:1}li button{margin:0;padding:8px 0;font-size:13px;background:var(--c)}li.on button{background:var(--v)}
 input,textarea{width:100%;margin-top:10px;padding:13px;border:1px solid #3a2378;border-radius:14px;background:var(--c);color:inherit;font:inherit}textarea{min-height:120px}
 nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:436px;margin:auto;display:flex;padding:6px;border-radius:99px;background:#140b33ee;border:1px solid #3a2378}nav button{margin:0;background:none}nav button.on{background:#3b1696}
-#m{color:#e6b8ff;font-weight:700;min-height:24px;margin-top:10px}
+#m{overflow-wrap:anywhere;color:#e6b8ff;font-weight:700;min-height:24px;margin-top:10px}
 </style></head><body><main><header><img src="logo.png" alt="">VYRO</header><div id="u"></div><div id="v"></div><p id="m" role="status"></p></main><nav id="b"></nav>
 <script src="prompt.js"></script>
 <script>
 let S={u:"",p:"home",d:{}};
 try{S={...S,...JSON.parse(localStorage.vyro||"{}")}}catch(e){}
 const $=s=>document.querySelector(s),A=window.Android,save=()=>{try{localStorage.vyro=JSON.stringify(S)}catch(e){}};
+for(const x of Object.values(S.d)){const l=[...(x.cles||[]),...(x.cle?[x.cle]:[])];if(l.length){S.cles=[...new Set([...(S.cles||[]),...l])];S.cle=S.cle||x.cle||l[0]}delete x.cle;delete x.cles}
 const D=()=>S.d[S.u]||(S.d[S.u]={n:0,idee:"",script:""});
 const say=t=>$("#m").textContent=t,go=p=>{S.p=p;save();draw();say("");scrollTo(0,0)};
 function copy(t){if(!t)return say("Rien à copier.");if(A){A.copy(t);return say("Copié.")}navigator.clipboard.writeText(t).then(()=>say("Copié."),()=>say("Copie refusée."))}
@@ -33,11 +34,11 @@ const champ=(k,l)=>`<textarea aria-label="${l}" placeholder="${l}" oninput="D().
 let wav=null,occupe=false;
 const VOIX=["cedar","marin","ash","coral","verse","sage","ballad","shimmer","echo","alloy"];
 function pret(){if(!A){say("La création automatique marche dans l’APK, pas sur cette page web.");return false}
-if(!D().cle){say("Ajoute ta clé API dans ton profil.");return false}return !occupe}
-const cles=()=>D().cles||(D().cles=D().cle?[D().cle]:[]);
-async function essai(f){const d=D(),l=cles(),i=Math.max(0,l.indexOf(d.cle));let err=Error("aucune clé");
-for(let n=0;n<l.length;n++){const k=l[(i+n)%l.length];try{const r=await f(k);d.cle=k;save();return r}catch(e){err=e;if(n+1<l.length)say("Cette clé échoue, essai de la suivante…")}}throw err}
-function retirer(i){const d=D(),l=cles();l.splice(i,1);if(!l.includes(d.cle))d.cle=l[0]||"";save();draw()}
+if(!S.cle){say("Ajoute ta clé API dans ton profil.");return false}return !occupe}
+const cles=()=>S.cles||(S.cles=[]);
+async function essai(f){const l=cles(),i=Math.max(0,l.indexOf(S.cle));let err=Error("aucune clé");
+for(let n=0;n<l.length;n++){const k=l[(i+n)%l.length];try{const r=await f(k);S.cle=k;save();return r}catch(e){err=e;if(n+1<l.length)say("Cette clé échoue, essai de la suivante…")}}throw err}
+function retirer(i){const l=cles();l.splice(i,1);if(!l.includes(S.cle))S.cle=l[0]||"";save();draw()}
 async function ecrire(){if(!pret())return;occupe=true;const d=D();say("Écriture du script…");
 try{const j=await essai(async k=>{const r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+k,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-6-luna",messages:[{role:"user",content:consigne()}]})});
 const j=await r.json();if(!r.ok)throw Error(j.error.message);return j});d.script=j.choices[0].message.content;wav=null;save();draw();say("Script prêt. Relis-le.")}
@@ -61,7 +62,7 @@ function garder(){const f=new FileReader();f.onload=()=>A.save(f.result.split(",
 const histoire=()=>{const a=P.indexOf("## MODE SCRIPT"),b=P.indexOf("## MODE VIDÉO");return a<0||b<a?prompt_():"Écris l’histoire.\n\nIdée : "+(D().idee||"invente")+"\n\n"+P.slice(a,b).replace("## MODE SCRIPT","").trim()};
 const consigne=()=>histoire()+"\n\nPour ce script seulement : une réplique par ligne au format PRÉNOM: texte. La narration est sous le nom NARRATEUR.";
 function saisir(v){D().script=v;D().at=Date.now();wav=null;save();const b=$("#ok");if(b)b.style.display=v.trim()?"block":"none"}
-function demanderGpt(){const t=(D().script||"").trim();if(!/^\**\s*NARRATEUR\s*\**\s*:/im.test(t))D().idee=t;save();return D().cle?ecrire():gpt()}
+function demanderGpt(){const t=(D().script||"").trim();if(!/^\**\s*NARRATEUR\s*\**\s*:/im.test(t))D().idee=t;save();return S.cle?ecrire():gpt()}
 async function coller(){let t="";try{t=A?A.paste():await navigator.clipboard.readText()}catch(e){}if(!t)return say("Rien à coller. Copie d’abord ton texte.");saisir(t);draw()}
 function gpt(){if(!A)return copy(consigne());D().gpt=1;save();A.chatgpt(consigne())}
 function recu(t){t=t.trim();if(!t)return;if(!S.u)S.u="Steven";const d=D();d.script=t;d.gpt=0;d.n=0;d.at=Date.now();wav=null;go("sp");say("Script reçu. Relis-le.")}
@@ -83,13 +84,23 @@ let marques=null,noms=[];
 const VOIXG=["Charon","Puck","Kore","Fenrir","Leda","Orus","Aoede","Zephyr"];
 function cleG(v){S.gk=v.trim();save()}
 const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
-async function direG(voix,texte){for(let n=0;;n++){
-const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent",{method:"POST",headers:{"x-goog-api-key":S.gk,"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text:texte}]}],generationConfig:{responseModalities:["AUDIO"],responseFormat:{audio:{mimeType:"AUDIO_L16",sampleRate:24000}},speechConfig:{voiceConfig:{voice:voix}}}})});
-if(r.status==429&&n<2){say("Quota gratuit atteint, nouvel essai dans 35 s…");await pause(35000);continue}
-const j=await r.json();if(!r.ok)throw Error(j.error.message);
-return Uint8Array.from(atob(j.candidates[0].content.parts[0].inlineData.data),c=>c.charCodeAt(0))}}
-async function voixGemini(){if(!S.gk)return say("Colle d’abord ta clé Gemini.");const{l}=repliques();if(!l.length)return say("Il manque le script.");if(occupe)return;occupe=true;const sons=[];
-try{for(let i=0;i<l.length;i++){say(`Voix ${i+1} sur ${l.length}…`);sons.push(await direG(VOIXG[l[i].r%VOIXG.length],l[i].t),new Uint8Array(9600))}
+const dejaG={};
+async function direG(groupe){const cle=JSON.stringify(groupe);if(dejaG[cle])return dejaG[cle];
+const noms=[...new Set(groupe.map(x=>x.v))],duo=noms.length>1,voix=v=>({prebuiltVoiceConfig:{voiceName:v}});
+const corps=JSON.stringify({contents:[{role:"user",parts:groupe.map(x=>duo?{text:x.t,speechMetadata:{speaker:x.v}}:{text:x.t+" <short pause>"})}],generationConfig:{responseModalities:["AUDIO"],responseFormat:{audio:{mimeType:"AUDIO_L16",sampleRate:24000}},speechConfig:duo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:noms.map(v=>({speaker:v,voiceConfig:voix(v)}))}}:{voiceConfig:voix(noms[0])}}});
+for(const modele of ["gemini-3.8-flash-tts","gemini-3.8-flash-lite-tts"]){for(let n=0;n<3;n++){
+const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+modele+":generateContent",{method:"POST",headers:{"x-goog-api-key":S.gk,"Content-Type":"application/json"},body:corps});
+const j=await r.json();
+if(r.ok)return dejaG[cle]=Uint8Array.from(atob(j.candidates[0].content.parts[0].inlineData.data),c=>c.charCodeAt(0));
+if(r.status!=429)throw Error(j.error.message);
+if(/per day/i.test(j.error.message)||n==2)break;
+say("Gemini demande une pause, nouvel essai dans 35 s…");await pause(35000)}}
+throw Error("quota gratuit Gemini épuisé pour aujourd’hui. Utilise « Créer les voix (gratuit) » ou réessaie demain.")}
+// Une requête peut réunir des répliques qui se suivent, avec 2 voix au maximum
+function groupes(l){const g=[];for(const x of l){const v=VOIXG[x.r%VOIXG.length],d=g[g.length-1];
+if(d&&new Set([...d.map(y=>y.v),v]).size<3&&d.reduce((n,y)=>n+y.t.length,0)+x.t.length<1500)d.push({v,t:x.t});else g.push([{v,t:x.t}])}return g}
+async function voixGemini(){if(!S.gk)return say("Colle d’abord ta clé Gemini.");const{l}=repliques();if(!l.length)return say("Il manque le script.");if(occupe)return;occupe=true;const sons=[],g=groupes(l);
+try{for(let i=0;i<g.length;i++){say(`Voix : partie ${i+1} sur ${g.length}…`);sons.push(await direG(g[i]),new Uint8Array(9600))}
 marques=null;wav=new Blob([entete(sons.reduce((t,x)=>t+x.length,0)),...sons],{type:"audio/wav"});draw();say("Voix prêtes. Écoute, puis enregistre.")}
 catch(e){say("Voix impossibles : "+e.message)}occupe=false}
 const blocGemini=()=>`<input type="password" aria-label="Clé Gemini" placeholder="Clé Gemini gratuite" value="${esc(S.gk||"")}" oninput="cleG(this.value)"><button class="g" onclick="A?A.app('','https://aistudio.google.com/apikey'):open('https://aistudio.google.com/apikey')">Obtenir ma clé</button><button onclick="voixGemini()">Voix naturelles (Gemini)</button>`;
@@ -136,7 +147,7 @@ if(f){c.url=base()+"/view?"+new URLSearchParams({filename:f.filename,subfolder:f
 else if(h.status&&h.status.status_str=="error"){c.err="voir la fenêtre ComfyUI";save();montrer()}}catch(e){break}}
 minuteur=setTimeout(suivre,5000)}
 async function cle(k){k=k.trim();if(!k.startsWith("sk-"))return say("Une clé OpenAI commence par sk-.");say("Vérification de la clé…");
-try{const r=await fetch("https://api.openai.com/v1/models",{headers:{Authorization:"Bearer "+k}});if(!r.ok)return say("OpenAI refuse cette clé.");const l=cles();if(!l.includes(k))l.push(k);D().cle=k;D().attente=0;go("studio");say("OpenAI connecté.")}catch(e){say("Pas de connexion internet.")}}
+try{const r=await fetch("https://api.openai.com/v1/models",{headers:{Authorization:"Bearer "+k}});if(!r.ok)return say("OpenAI refuse cette clé.");const l=cles();if(!l.includes(k))l.push(k);S.cle=k;D().attente=0;go("studio");say("OpenAI connecté.")}catch(e){say("Pas de connexion internet.")}}
 function demander(){D().attente=1;save();A.app("","https://platform.openai.com/api-keys")}
 window.onfocus=()=>setTimeout(()=>{if(A&&S.u&&S.p=="sp"&&D().gpt){const t=A.paste();if(t.length>400&&/NARRATEUR\s*\**\s*:/i.test(t)&&!t.includes("Pour ce script seulement")&&!t.includes("## MODE VIDÉO"))return recu(t)}if(A&&S.p=="cle"&&D().attente){const k=A.paste();if(k.startsWith("sk-"))cle(k)}},400);
 const entrer=u=>{S.u=u;wav=null;go("studio")};
@@ -151,7 +162,7 @@ const date=a=>a?new Date(a).toLocaleDateString("fr-FR",{day:"numeric",month:"lon
 const art=`<svg viewBox="0 0 120 100" aria-hidden="true"><circle cx="92" cy="22" r="11" fill="#ffe9a8"/><path d="M0 100L42 38L84 100Z" fill="#5a3fd6"/><path d="M32 53L42 38L53 54L46 50L40 56Z" fill="#fff"/><path d="M36 100L86 46L130 100Z" fill="#2a1780"/><path d="M75 58L86 46L97 60L89 56L83 63Z" fill="#fff"/><path d="M56 100V78L74 64L92 78V100Z" fill="#ffcf5c"/><path d="M52 80L74 61L96 80L92 84L74 69L56 84Z" fill="#e8467c"/><path d="M69 100V85H79V100Z" fill="#2a1780"/><path d="M0 100Q50 86 120 96V100Z" fill="#f4f0ff"/></svg>`;
 const etape=()=>[
 ()=>`<textarea id="t" style="min-height:260px" aria-label="Ton texte" placeholder="Écris une idée ou colle ton texte (vide : ChatGPT invente)" oninput="saisir(this.value)">${esc(D().script)}</textarea><button onclick="demanderGpt()">Demander à ChatGPT</button><button class="g" onclick="coller()">Coller mon texte</button><button id="ok" style="display:${(D().script||"").trim()?"block":"none"}" onclick="suivant()">Valider</button>`,
-()=>reglages()+blocGemini()+`<button onclick="gratuit()">${wav?"Refaire":"Créer"} les voix (gratuit)</button>`+(D().cle?`<button class="g" onclick="voix()">Voix OpenAI (clé API)</button>`:"")+(wav?`<audio controls src="${URL.createObjectURL(wav)}" style="width:100%;margin-top:12px"></audio><button onclick="D().n=2;go('sp')">Passer à la vidéo</button>`:""),
+()=>reglages()+blocGemini()+`<button onclick="gratuit()">${wav?"Refaire":"Créer"} les voix (gratuit)</button>`+(S.cle?`<button class="g" onclick="voix()">Voix OpenAI (clé API)</button>`:"")+(wav?`<audio controls src="${URL.createObjectURL(wav)}" style="width:100%;margin-top:12px"></audio><button onclick="D().n=2;go('sp')">Passer à la vidéo</button>`:""),
 ()=>`<p>VYRO enregistre l’audio, puis l’envoie à Claude avec le prompt. Si le texte n’apparaît pas, colle-le : il est déjà copié.</p><button onclick="claude()">${A?"Envoyer à Claude":"Copier le prompt"}</button><button class="g" onclick="D().n=3;go('sp')">J’ai ma vidéo</button>`+blocWan(),
 ()=>ouvre("Ouvrir TikTok","com.zhiliaoapp.musically","https://www.tiktok.com/upload")+`<button onclick="fini()">Épisode terminé</button>`][D().n]();
 const carte=(t,s,f)=>`<button class="card" onclick="${f}"><b>${t}</b><p>${s}</p></button>`;
@@ -160,7 +171,7 @@ if(p=="home")h=`<h1>Qui crée<br><b>aujourd’hui ?</b></h1>`+["Steven","Ayron"]
 else if(p=="cle")h=`<h1>Connecte <b>OpenAI</b></h1><p>Pour ${S.u}. Crée une clé, copie-la et reviens : VYRO la récupère. L’usage de l’API est payant.</p><button onclick="demander()">Créer ma clé</button><input type="password" placeholder="Ou colle ta clé ici" aria-label="Clé OpenAI" onchange="cle(this.value)"><button class="g" onclick="go('studio')">Plus tard</button>`;
 else if(p=="studio")h=`<h1>Studio de <b>${S.u}</b></h1><p>Crée, imagine, partage.</p>`+(S.u=="Steven"?`<div class="hero">${art}<p>✦ Créer une vidéo IA</p><h2>South<br>Park</h2><button onclick="commencer()">Commencer →</button></div><h2>Mes projets</h2>`+carte("South Park","Dernière modification : "+date(d.at),"go('sp')"):`<div class="card">Aucune série pour l’instant.</div>`)+`<h2>Accès rapide</h2><div class="q">${carte("Mes vidéos","Épisodes finis","go('videos')")}${carte("Crédits","OpenAI",A?"A.app('','https://platform.openai.com/settings/organization/billing')":"go('profil')")}${carte("Mon profil",S.u,"go('profil')")}${carte("Changer","Autre créateur","go('home')")}</div>`;
 else if(p=="videos")h=`<h1>Mes <b>vidéos</b></h1>`+((d.hist||[]).map((x,i)=>carte(esc(x.t),date(x.at)+" · toucher pour copier le script",`copy(D().hist[${i}].s)`)).join("")||`<p>Termine un épisode pour le retrouver ici.</p>`);
-else if(p=="profil")h=`<h1>Profil de <b>${S.u}</b></h1><div class="card">OpenAI : ${d.cle?"connecté":"non connecté"}</div>${cles().map((k,i)=>`<div class="card"><b>Clé ${i+1} : sk-…${esc(k.slice(-4))}</b>${k==d.cle?"<p>Utilisée en premier</p>":""}<button class="g" onclick="retirer(${i})">Retirer</button></div>`).join("")}<button onclick="go('cle')">${d.cle?"Ajouter une clé":"Connecter OpenAI"}</button><button class="g" onclick="go('home')">Changer de créateur</button>`;
+else if(p=="profil")h=`<h1>Profil de <b>${S.u}</b></h1><div class="card">OpenAI : ${S.cle?"connecté":"non connecté"}</div>${cles().map((k,i)=>`<div class="card"><b>Clé ${i+1} : sk-…${esc(k.slice(-4))}</b>${k==S.cle?"<p>Utilisée en premier</p>":""}<button class="g" onclick="retirer(${i})">Retirer</button></div>`).join("")}<button onclick="go('cle')">${S.cle?"Ajouter une clé":"Connecter OpenAI"}</button><button class="g" onclick="go('home')">Changer de créateur</button>`;
 else h=`<h1>South <b>Park</b></h1><ol>${["Script","Voix","Vidéo","TikTok"].map((n,i)=>`<li class="${i==d.n?"on":""}"><button onclick="D().n=${i};go('sp')">${n}</button></li>`).join("")}</ol>`+etape();
 $("#v").innerHTML=h;const b=$("#b");b.hidden=p=="home"||p=="cle";b.style.display=b.hidden?"none":"flex";
 b.innerHTML=[["studio","Accueil"],["videos","Mes vidéos"],["profil","Profil"]].map(x=>`<button class="${p==x[0]?"on":""}" onclick="go('${x[0]}')">${x[1]}</button>`).join("");if(p=="sp"&&d.n==2&&!S.pc)setTimeout(chercherPC,0)}
