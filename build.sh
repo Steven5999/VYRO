@@ -3,15 +3,23 @@ set -e
 mkdir -p out/obj out/assets
 cp index.html ayron.js ayron.jpg out/assets/
 [ -f south.jpg ] && cp south.jpg out/assets/
+cp moteur/moule.bin moteur/moule.txt out/assets/
+# moteur ONNX (bibliothèque officielle de Microsoft)
+ORT=1.22.0
+mkdir -p out/ort
+curl -fsSL -o out/ort.aar https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ORT/onnxruntime-android-$ORT.aar
+unzip -q -o out/ort.aar classes.jar "jni/arm64-v8a/*" "jni/armeabi-v7a/*" -d out/ort
+mkdir -p out/lib && cp -r out/ort/jni/* out/lib/
 sed -i 's/^const histoire=/let histoire=/;s/^const video=/let video=/;s#^</script></body></html>#</script><script src="ayron.js"></script></body></html>#' out/assets/index.html
 python3 -c 'import os,json;open("out/assets/prompt.js","w").write("const P="+json.dumps(os.environ["PROMPT"],ensure_ascii=False)+";")'
 echo "$BRANCH" > out/assets/branch.txt
 sed "s/versionCode=\"[0-9]*\"/versionCode=\"$CODE\"/" AndroidManifest.xml > out/AndroidManifest.xml
 J=/usr/lib/android-sdk/platforms/android-23/android.jar
-javac --release 8 -cp $J -d out/obj src/com/vyro/app/Main.java
-dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/obj
+javac --release 8 -cp $J:out/ort/classes.jar -d out/obj src/com/vyro/app/*.java
+D8=$(ls $ANDROID_HOME/build-tools/*/d8 | sort -V | tail -1)
+"$D8" --release --min-api 24 --lib $J --output out out/ort/classes.jar $(find out/obj -name '*.class')
 aapt package -f -M out/AndroidManifest.xml -S res -A out/assets -I $J -F out/u.apk
-(cd out && aapt add u.apk classes.dex)
+(cd out && aapt add u.apk classes.dex lib/*/*.so)
 zipalign -f -p 4 out/u.apk out/al.apk
 apksigner sign --ks "$KEY" --ks-pass pass:weshpark --out out/VYRO.apk out/al.apk
 echo "$CODE" > out/version.txt
