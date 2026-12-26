@@ -40,14 +40,14 @@ public class Main extends Activity {
   Intent i=getPackageManager().getLaunchIntentForPackage(pkg);
   if(i==null&&url.startsWith("https://"))i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
   try{startActivity(i);}catch(Exception e){}}
- static final String PAROLE="https://huggingface.co/TigreGotico/voiceclonnx-rvc/resolve/main/contentvec_768l12_q8.onnx";
+ static final String PAROLE="https://huggingface.co/TigreGotico/voiceclonnx-rvc/resolve/main/contentvec_768l12.onnx";
  synchronized File preparer(String id)throws IOException{
   File m=new File(getFilesDir(),id+".onnx"),p=new File(getFilesDir(),id+".pth");
   if(!m.exists()){if(!p.exists())throw new Pth.Refus("Choisis de nouveau le fichier .pth de cette voix.");
    Pth.convertir(p,getAssets().open("moule.bin"),getAssets().open("moule.txt"),m);}
   return m;}
  synchronized File modeleParole()throws IOException{
-  File f=new File(getFilesDir(),"parole.onnx");if(f.exists())return f;
+  File f=new File(getFilesDir(),"parole32.onnx");if(f.exists())return f;
   File tmp=new File(getFilesDir(),"parole.tmp");
   HttpURLConnection c=(HttpURLConnection)new URL(PAROLE).openConnection();c.setConnectTimeout(30000);c.setReadTimeout(60000);
   if(c.getResponseCode()!=200)throw new Pth.Refus("Téléchargement du modèle de parole impossible.");
