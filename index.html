@@ -64,6 +64,7 @@ nav{background:#0a22d8}
 .accueil s,.accueil s::after{position:absolute;left:8px;top:calc(100vh - 190px);width:10px;height:34px;border-radius:9px;background:#5c7cff;rotate:-35deg;content:""}.accueil s::after{left:24px;top:-18px;rotate:25deg}
 #v .card{background:#fff;border:0;color:#10175c;box-shadow:0 10px 24px #0004;border-radius:28px}
 #v .card p{color:#4a5290}#v button.card{color:#10175c}
+#v .card select{background:#eef1ff}
 #v .card button{background:#0a2be0;color:#fff;border:0}
 #v .card input{background:#eef1ff;color:#10175c;border:0}#v .card input::placeholder{color:#4a5290}
 #v .card:has(input[type=range]){background:#2f55ff66;color:#fff}#v .card:has(input[type=range]) p{color:#fff}
@@ -76,7 +77,7 @@ select{width:100%;margin-top:10px;padding:14px;border:0;border-radius:99px;backg
 let S={u:"",p:"home",d:{}};
 try{S={...S,...JSON.parse(localStorage.vyro||"{}")}}catch(e){}
 if(S.p=="cle")S.p="studio";
-const $=s=>document.querySelector(s),A=window.Android,save=()=>{try{delete S.gk;delete S.cle;delete S.cles;delete S.conso;delete S.budgets;delete S.noms;delete S.pc;for(const x of Object.values(S.d))delete x.wan;localStorage.vyro=JSON.stringify(S)}catch(e){}};
+const $=s=>document.querySelector(s),A=window.Android,save=()=>{try{delete S.gk;delete S.cle;delete S.cles;delete S.conso;delete S.budgets;delete S.noms;delete S.nomsVoix;delete S.pc;for(const x of Object.values(S.d))delete x.wan;localStorage.vyro=JSON.stringify(S)}catch(e){}};
 for(const x of Object.values(S.d)){delete x.cle;delete x.cles}
 const D=()=>S.d[S.u]||(S.d[S.u]={n:0,idee:"",script:""});
 const say=t=>$("#m").textContent=t,go=p=>{S.p=p;save();draw();say("");scrollTo(0,0)};
@@ -113,11 +114,11 @@ const l=(D().script||"").split("\n").map(x=>x.replace(/\*/g,"").trim()).filter(B
 return{l,roles}}
 const ton=(nom,r)=>(D().tons||{})[nom]||TONS[r%TONS.length];
 function regler(i,v){const{roles}=repliques(),nom=Object.keys(roles)[i];(D().tons||(D().tons={}))[nom]=+v;save();say("Hauteur changée. Refais les voix pour l’appliquer.")}
-const voixDe=(nom,r)=>(D().voix||{})[nom]??r%8;
+const maVoix=nom=>(S.mesVoix||[]).find(v=>v.id===(D().voix||{})[nom]);
+const voixDe=(nom,r)=>maVoix(nom)?.base??r%8;
 function ecouter(i){if(!A)return say("Les voix gratuites marchent dans l’APK.");const{l,roles}=repliques(),nom=Object.keys(roles)[i];A.ecouter(voixDe(nom,roles[nom]),ton(nom,roles[nom]),l.filter(x=>x.nom==nom).map(x=>x.t).join(" … ").slice(0,3900))}
-function changer(i,bt){const{roles}=repliques(),nom=Object.keys(roles)[i];(D().voix||(D().voix={}))[nom]=(voixDe(nom,roles[nom])+1)%8;const refaire=wav;wav=null;marques=null;save();bt.textContent=`Changer de voix (n° ${voixDe(nom,roles[nom])+1})`;if(refaire){const y=scrollY;draw();scrollTo(0,y)}ecouter(i)}
 function reglages(){const{l,roles}=repliques();if(!l.length)return"";
-return Object.keys(roles).map((nom,i)=>l.some(x=>x.nom==nom)?`<div class="card"><b>${esc(nom)}</b><p>Grave ↔ aigu</p><input type="range" min="0.5" max="2" step="0.05" value="${ton(nom,roles[nom])}" aria-label="Hauteur de la voix de ${esc(nom)}" onchange="regler(${i},this.value)"><button class="g" onclick="ecouter(${i})">▶ Écouter ses répliques</button><select aria-label="Voix de ${esc(nom)}" onchange="choisirVoix(${i},this.value)">${[0,1,2,3,4,5,6,7].map(k=>`<option value="${k}"${voixDe(nom,roles[nom])==k?" selected":""}>${esc(nomVoix(k))}</option>`).join("")}</select></div>`:"").join("")}
+return Object.keys(roles).map((nom,i)=>l.some(x=>x.nom==nom)?`<div class="card"><b>${esc(nom)}</b><p>Grave ↔ aigu</p><input type="range" min="0.5" max="2" step="0.05" value="${ton(nom,roles[nom])}" aria-label="Hauteur de la voix de ${esc(nom)}" onchange="regler(${i},this.value)"><button class="g" onclick="ecouter(${i})">▶ Écouter ses répliques</button><select aria-label="Voix de ${esc(nom)}" onchange="choisirVoix(${i},this.value)"><option value="">Voix par défaut</option>${(S.mesVoix||[]).map(v=>`<option value="${v.id}"${maVoix(nom)==v?" selected":""}>${esc(v.nom)}</option>`).join("")}</select></div>`:"").join("")+`<button class="g" onclick="go('voix')">Mes voix</button>`}
 function gratuit(){if(!A)return say("Les voix gratuites marchent dans l’APK.");const{l,roles}=repliques();
 if(!l.length)return say("Il manque le script.");noms=Object.keys(roles);if(occupe)return;occupe=true;say("Création des voix…");A.voixTel(JSON.stringify(l.map(x=>({r:voixDe(x.nom,x.r),t:x.t,h:ton(x.nom,x.r)}))))}
 function voixPretes(b,m){occupe=false;marques=m;wav=new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}
@@ -141,11 +142,17 @@ const etape=()=>[
 ()=>ouvre("Ouvrir TikTok","com.zhiliaoapp.musically","https://www.tiktok.com/upload")+`<button onclick="fini()">Épisode terminé</button>`][D().n]();
 const carte=(t,s,f)=>`<button class="card" onclick="${f}"><b>${t}</b><p>${s}</p></button>`;
 const ampoule=`<svg class="ampoule" viewBox="0 0 120 130" aria-hidden="true"><path d="M12 45L27 53M7 74L24 72M84 8L80 23M112 28L98 37" stroke="#ffd83d" stroke-width="7" stroke-linecap="round"/><g transform="rotate(-12 62 72)"><circle cx="62" cy="64" r="37" fill="#ffc21f"/><circle cx="52" cy="52" r="20" fill="#ffda5c"/><path d="M45 92h34v12H45z" fill="#ffc21f"/><path d="M46 104h32M48 114h28M55 123h14" stroke="#4d7cff" stroke-width="8" stroke-linecap="round"/><path d="M50 54q1-13 13-13t12 11q0 7-8 11t-5 11" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="62" cy="87" r="5" fill="#fff"/></g></svg>`;
-const nomVoix=k=>(S.nomsVoix||{})[k]||"Voix "+(k+1);
-function renommer(k,v){(S.nomsVoix||(S.nomsVoix={}))[k]=v.trim();save()}
-function tester(k){if(!A)return say("Les voix s’écoutent dans l’APK.");A.ecouter(k,1,"Bonjour, je suis "+nomVoix(k)+".")}
-function choisirVoix(i,v){const{roles}=repliques(),nom=Object.keys(roles)[i],refaire=wav;(D().voix||(D().voix={}))[nom]=+v;wav=null;marques=null;save();if(refaire){const y=scrollY;draw();scrollTo(0,y)}ecouter(i)}
-const pageVoix=()=>`<h1>Mes voix</h1><p>Communes à tous les profils.</p>`+[0,1,2,3,4,5,6,7].map(k=>`<div class="card"><input aria-label="Nom de la voix ${k+1}" value="${esc(nomVoix(k))}" onchange="renommer(${k},this.value)"><button onclick="tester(${k})">▶ Écouter</button></div>`).join("")+`<button class="g" onclick="go('home')">Retour</button>`;
+const voix=()=>S.mesVoix||(S.mesVoix=[]);
+function refaireVoix(){wav=null;marques=null;save();const y=scrollY;draw();scrollTo(0,y)}
+function ajouterVoix(){const n=voix().length;voix().push({id:"v"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nom:"Voix "+(n+1),base:n%8,pth:""});refaireVoix()}
+function renommer(i,v){const x=voix()[i];x.nom=v.trim()||x.nom;save();draw()}
+function changerBase(i,v){voix()[i].base=+v;refaireVoix();tester(i)}
+function supprimerVoix(i){const x=voix()[i];if(!confirm("Supprimer « "+x.nom+" » ?"))return;if(A&&A.supprimerPth)A.supprimerPth(x.id);voix().splice(i,1);refaireVoix()}
+function choisirPth(i){if(!A||!A.choisirPth)return say("Le fichier .pth se choisit dans l’APK à jour.");A.choisirPth(voix()[i].id)}
+function pthPret(id,nom){const x=voix().find(v=>v.id===id);if(!x)return;x.pth=nom;save();draw();say("Fichier .pth enregistré.")}
+function tester(i){if(!A)return say("Les voix s’écoutent dans l’APK.");const x=voix()[i];A.ecouter(x.base,1,"Bonjour, je suis "+x.nom+".")}
+function choisirVoix(i,v){const{roles}=repliques(),nom=Object.keys(roles)[i],refaire=wav;(D().voix||(D().voix={}))[nom]=v;wav=null;marques=null;save();if(refaire){const y=scrollY;draw();scrollTo(0,y)}ecouter(i)}
+const pageVoix=()=>`<h1>Mes voix</h1><p>Communes à Steven et Ayron.</p>`+(voix().length?"":`<div class="card">Aucune voix. Ajoute la première.</div>`)+voix().map((x,i)=>`<div class="card"><input aria-label="Nom de la voix" value="${esc(x.nom)}" onchange="renommer(${i},this.value)"><p>Fichier : ${x.pth?esc(x.pth):"aucun .pth"}</p><button onclick="choisirPth(${i})">${x.pth?"Changer":"Choisir"} le .pth</button><p>Son entendu pour l’instant</p><select aria-label="Son de ${esc(x.nom)}" onchange="changerBase(${i},this.value)">${[0,1,2,3,4,5,6,7].map(k=>`<option value="${k}"${x.base==k?" selected":""}>Voix du téléphone ${k+1}</option>`).join("")}</select><button onclick="tester(${i})">▶ Écouter</button><button onclick="supprimerVoix(${i})">Supprimer</button></div>`).join("")+`<button onclick="ajouterVoix()">+ Ajouter une voix</button><button class="g" onclick="go(S.u?'studio':'home')">Retour</button>`;
 function draw(){const p=S.p,d=S.u?D():{};let h;
 if(p=="home")h=`<div class="accueil">${ampoule}<h1>Qui crée<br>aujourd’hui ?</h1><i></i><em></em><s></s></div>`+["Steven","Ayron"].map(u=>`<button class="qui" onclick="entrer('${u}')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="5" fill="#0a2be0"/><path d="M2 20q0-7 10-7t10 7q0 2-10 2T2 20z" fill="#0a2be0"/></svg></span>${u}<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="#0a2be0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>`).join("")+`<button class="qui" onclick="go('voix')">Mes voix</button>`;
 else if(p=="voix")h=pageVoix();
