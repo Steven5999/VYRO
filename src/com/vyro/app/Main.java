@@ -105,9 +105,9 @@ public class Main extends Activity {
    new Thread(new Runnable(){public void run(){
     try{if(etat!=0)throw new IOException();String son64=android.util.Base64.encodeToString(dire(lignes),2);js(retour+"('"+son64+"',["+marques+"])");}
     catch(Pth.Refus e){js("voixRatees("+org.json.JSONObject.quote(e.getMessage())+")");}
-    catch(OutOfMemoryError e){js("voixRatees('Mémoire du téléphone insuffisante.')");}
+    catch(OutOfMemoryError e){liberer();js("voixRatees('Mémoire du téléphone insuffisante.')");}
     catch(Throwable e){js("voixRatees("+(converti?"'La transformation de voix a échoué.'":"")+")");}
-    finally{if(moteur!=null){moteur.close();moteur=null;}enCours=false;ecran(false);tts.shutdown();}}}).start();}});}
+    finally{enCours=false;ecran(false);tts.shutdown();}}}).start();}});}
  android.speech.tts.TextToSpeech essai;boolean essaiPret;
  @JavascriptInterface public void ecouter(final int r,final float h,final String t){runOnUiThread(new Runnable(){public void run(){
   if(essaiPret){jouer(r,h,t);return;}if(essai!=null)essai.shutdown();
@@ -123,6 +123,10 @@ public class Main extends Activity {
  StringBuilder marques;Moteur moteur;boolean converti;
  byte[] transformer(byte[] pcm,int hz,int canaux,String id,int demiTons,final int ligne,final int total)throws Exception{
   File m=preparer(id);
+  java.security.MessageDigest h=java.security.MessageDigest.getInstance("SHA-1");h.update((id+" "+demiTons+" "+hz+" "+canaux+" "+m.lastModified()+" ").getBytes("UTF-8"));h.update(pcm);
+  File dossier=new File(getCacheDir(),"voix");dossier.mkdirs();
+  File garde=new File(dossier,new java.math.BigInteger(1,h.digest()).toString(16));
+  if(garde.exists()){js("avance('Transformation des voix',"+((ligne+1)*100/total)+")");return read(new FileInputStream(garde));}
   if(moteur==null)moteur=new Moteur(modeleParole());
   ShortBuffer s=java.nio.ByteBuffer.wrap(pcm).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer();
   float[] x=new float[s.remaining()/canaux];for(int k=0;k<x.length;k++)x[k]=s.get(k*canaux)/32768f;
@@ -131,7 +135,18 @@ public class Main extends Activity {
   y=Moteur.reechantillonner(y,40000,hz);
   java.nio.ByteBuffer r=java.nio.ByteBuffer.allocate(y.length*2*canaux).order(java.nio.ByteOrder.LITTLE_ENDIAN);
   for(float v:y){short q=(short)Math.max(-32768,Math.min(32767,Math.round(v*32767)));for(int k=0;k<canaux;k++)r.putShort(q);}
+  garder(dossier,garde,r.array());
   return r.array();}
+ /** Cache limité à 100 Mo ; un échec d’écriture n’empêche pas la transformation. */
+ void garder(File dossier,File f,byte[] son){
+  File[] anciens=dossier.listFiles();long total=son.length;if(anciens!=null)for(File a:anciens)total+=a.length();
+  if(total>100000000L&&anciens!=null)for(File a:anciens)a.delete();
+  File tmp=new File(f.getPath()+".tmp");
+  try{try(OutputStream o=new FileOutputStream(tmp)){o.write(son);}tmp.renameTo(f);}catch(IOException e){}finally{tmp.delete();}}
+ void liberer(){if(moteur!=null){moteur.close();moteur=null;}}
+ public void onTrimMemory(int niveau){super.onTrimMemory(niveau);if(!enCours&&niveau>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)liberer();}
+ protected void onDestroy(){if(!enCours)liberer();super.onDestroy();}
+ public void onBackPressed(){w.evaluateJavascript("retour()",new ValueCallback<String>(){public void onReceiveValue(String r){if(!"true".equals(r))Main.super.onBackPressed();}});}
  byte[] dire(String lignes)throws Exception{
   marques=new StringBuilder();converti=false;
   tts.setLanguage(java.util.Locale.FRANCE);

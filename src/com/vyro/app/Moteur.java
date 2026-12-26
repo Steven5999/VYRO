@@ -7,7 +7,9 @@ public class Moteur implements Closeable {
  static final int T=200,MARGE=25,UTILE=T-2*MARGE;
  final OrtEnvironment env=OrtEnvironment.getEnvironment();
  final OrtSession parole;OrtSession voix;String voixChargee;
- public Moteur(File contentvec)throws OrtException{parole=env.createSession(contentvec.getPath(),new OrtSession.SessionOptions());}
+ public Moteur(File contentvec)throws OrtException{parole=env.createSession(contentvec.getPath(),options());}
+ /** 4 fils au plus : au-delà, les petits cœurs du téléphone freinent les grands. */
+ static OrtSession.SessionOptions options()throws OrtException{OrtSession.SessionOptions o=new OrtSession.SessionOptions();o.setIntraOpNumThreads(Math.max(1,Math.min(4,Runtime.getRuntime().availableProcessors())));return o;}
  public void close(){try{if(voix!=null)voix.close();parole.close();}catch(OrtException e){}}
 
  /** Traits de parole, 768 valeurs par pas de 20 ms. */
@@ -28,13 +30,18 @@ public class Moteur implements Closeable {
 
  /** Intonation (méthode YIN), une valeur par pas de 10 ms ; 0 = pas de voix. */
  static float[] hauteur(float[] x,int n){
-  float[] f0=new float[n];int w=640,min=16,max=320;float[] d=new float[max+1];
+  float[] f0=new float[n];final int w=640,min=16,max=320;float[] d=new float[max+1],y=new float[w+max];
   for(int i=0;i<n;i++){
-   int debut=i*160-w/2;double cumul=0;d[0]=1;
-   for(int t=1;t<=max;t++){double s=0;for(int k=0;k<w;k++){int a=debut+k,b=a+t;float v=(a>=0&&a<x.length?x[a]:0)-(b>=0&&b<x.length?x[b]:0);s+=v*v;}
-    cumul+=s;d[t]=cumul>0?(float)(s*t/cumul):1;}
-   for(int t=min;t<max;t++)if(d[t]<0.15f){while(t+1<max&&d[t+1]<d[t])t++;
-     float a=d[t-1],b=d[t],c=d[t+1],den=a-2*b+c;f0[i]=16000f/(t+(den!=0?(a-c)/(2*den):0));break;}
+   int debut=i*160-w/2;boolean silence=true;
+   for(int k=0;k<y.length;k++){int a=debut+k;y[k]=a>=0&&a<x.length?x[a]:0;if(y[k]!=0)silence=false;}
+   if(silence)continue;
+   double cumul=0;d[0]=1;int creux=-1;
+   for(int t=1;t<=max;t++){float s=0;for(int k=0;k<w;k++){float v=y[k]-y[k+t];s+=v*v;}
+    cumul+=s;d[t]=cumul>0?(float)(s*t/cumul):1;
+    if(creux<0){if(t>=min&&t<max&&d[t]<0.15f)creux=t;}
+    else if(d[t]<d[creux]&&t==creux+1&&t<max)creux=t;
+    else break;}
+   if(creux>0){float a=d[creux-1],b=d[creux],c=d[creux+1],den=a-2*b+c;f0[i]=16000f/(creux+(den!=0?(a-c)/(2*den):0));}
   }
   return f0;}
  static long grave(float f){if(f<=0)return 1;
@@ -42,7 +49,8 @@ public class Moteur implements Closeable {
   return Math.max(1,Math.min(255,Math.round((mel-bas)*254/(haut-bas)+1)));}
 
  public float[] transformer(File modele,float[] x16,int demiTons,Suivi suivi)throws OrtException{
-  if(!modele.getPath().equals(voixChargee)){if(voix!=null)voix.close();voix=null;voixChargee=null;voix=env.createSession(modele.getPath(),new OrtSession.SessionOptions());voixChargee=modele.getPath();}
+  String cle=modele.getPath()+"@"+modele.lastModified();
+  if(!cle.equals(voixChargee)){if(voix!=null)voix.close();voix=null;voixChargee=null;voix=env.createSession(modele.getPath(),options());voixChargee=cle;}
   int frames=Math.max(1,x16.length/160);
   float[] garni=new float[Math.max(x16.length,160)+800];System.arraycopy(x16,0,garni,400,x16.length);
   float[][] c=traits(Arrays.copyOfRange(garni,400-40,garni.length-400+40));
