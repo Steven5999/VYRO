@@ -2,6 +2,7 @@
 <title>VYRO</title>
 <meta name="claude:search" content="VYRO, un studio mobile en français pour fabriquer des épisodes animés avec l’IA : script, voix, vidéo et publication. Deux profils, style sombre violet avec projets et navigation en bas.">
 <style>
+@import url(https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&display=swap);
 :root{--t:#f6f3ff;--d:#a9a0c8;--v:#9b2cff;--c:#140b33;color-scheme:dark}
 *{box-sizing:border-box;margin:0}:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 body{background:radial-gradient(90% 45% at 110% 5%,#4a0fa8 0,transparent 60%),radial-gradient(80% 40% at -20% 100%,#2a0b7a 0,transparent 60%),#05021a;background-attachment:fixed;color:var(--t);font:15px/1.45 system-ui,sans-serif;min-height:100vh}
@@ -17,6 +18,23 @@ ol{display:flex;gap:6px;list-style:none;padding:0;margin:16px 0}li{flex:1}li but
 input,textarea{width:100%;margin-top:10px;padding:13px;border:1px solid #3a2378;border-radius:14px;background:var(--c);color:inherit;font:inherit}textarea{min-height:120px}
 nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:436px;margin:auto;display:flex;padding:6px;border-radius:99px;background:#140b33ee;border:1px solid #3a2378}nav button{margin:0;background:none}nav button.on{background:#3b1696}
 #m{overflow-wrap:anywhere;color:#e6b8ff;font-weight:700;min-height:24px;margin-top:10px}
+
+/* Design D : Affiche */
+:root{--t:#fff;--d:#dfe3ff;--c:#2435b8}
+body{background:#2b3fd1;font-family:Unbounded,system-ui,sans-serif;font-size:14px}
+header{font-size:22px;letter-spacing:0;font-weight:800}
+h1{font-size:40px;line-height:1.05;font-weight:800;margin:12px 0;overflow-wrap:anywhere}h1 b{color:#fff}
+button,a.b{background:#fff;color:#1b2a9e;font:800 15px Unbounded,system-ui,sans-serif;min-height:52px}
+button.g,a.g,li button{background:transparent;color:#fff;border:2px solid #fff}li.on button{background:#fff;color:#1b2a9e}
+li button{min-height:44px;font-size:11px}
+.g:not(button):not(a),.card{background:transparent;border:2px solid #fff}button.card{color:#fff;font-weight:400}
+.hero{background:none;box-shadow:none;border-radius:0;padding:12px 0}.hero svg,.hero img{display:none}
+.hero h2{font-size:56px;line-height:1;margin:12px 0 24px;overflow-wrap:anywhere}
+.hero button{width:100%;min-height:72px;background:#fff;color:#1b2a9e;font-size:20px}
+button.hero{background:#fff;color:#1b2a9e;border-radius:99px;padding:24px 28px;margin-top:14px}
+input,textarea{border:2px solid #fff}input::placeholder,textarea::placeholder{color:#dfe3ff}
+nav{background:#2b3fd1;border:2px solid #fff}nav button{background:none;color:#fff;font-size:11px}nav button.on{background:#fff;color:#1b2a9e}
+#m{color:#ffe66d}
 </style></head><body><main><header>VYRO</header><div id="u"></div><div id="v"></div><p id="m" role="status"></p></main><nav id="b"></nav>
 <script src="prompt.js"></script>
 <script>
