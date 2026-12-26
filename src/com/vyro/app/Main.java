@@ -65,12 +65,23 @@ public class Main extends Activity {
     try{if(etat!=0)throw new IOException();String son64=android.util.Base64.encodeToString(dire(lignes),2);js("voixPretes('"+son64+"',["+marques+"])");}
     catch(Exception e){js("voixRatees()");}
     tts.shutdown();}}).start();}});}
+ android.speech.tts.TextToSpeech essai;boolean essaiPret;
+ @JavascriptInterface public void ecouter(final int r,final float h,final String t){runOnUiThread(new Runnable(){public void run(){
+  if(essaiPret){jouer(r,h,t);return;}if(essai!=null)essai.shutdown();
+  essai=new android.speech.tts.TextToSpeech(Main.this,new android.speech.tts.TextToSpeech.OnInitListener(){public void onInit(int etat){
+   if(etat!=0){js("voixRatees()");return;}essaiPret=true;new android.os.Handler().post(new Runnable(){public void run(){jouer(r,h,t);}});}});}});}
+ void jouer(int r,float h,String t){
+  essai.setLanguage(java.util.Locale.FRANCE);java.util.List<android.speech.tts.Voice> fr=voixFr(essai);
+  if(!fr.isEmpty())essai.setVoice(fr.get(r%fr.size()));essai.setPitch(h);essai.speak(t,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"essai");}
+ static java.util.List<android.speech.tts.Voice> voixFr(android.speech.tts.TextToSpeech moteur){
+  java.util.List<android.speech.tts.Voice> fr=new java.util.ArrayList<android.speech.tts.Voice>();
+  try{for(android.speech.tts.Voice v:moteur.getVoices())if("fr".equals(v.getLocale().getLanguage())&&!v.isNetworkConnectionRequired()&&!v.getFeatures().contains("notInstalled"))fr.add(v);}catch(Exception e){}
+  return fr;}
  StringBuilder marques;
  byte[] dire(String lignes)throws Exception{
   marques=new StringBuilder();
   tts.setLanguage(java.util.Locale.FRANCE);
-  java.util.List<android.speech.tts.Voice> fr=new java.util.ArrayList<android.speech.tts.Voice>();
-  try{for(android.speech.tts.Voice v:tts.getVoices())if("fr".equals(v.getLocale().getLanguage())&&!v.isNetworkConnectionRequired()&&!v.getFeatures().contains("notInstalled"))fr.add(v);}catch(Exception e){}
+  java.util.List<android.speech.tts.Voice> fr=voixFr(tts);
   final java.util.concurrent.Semaphore fini=new java.util.concurrent.Semaphore(0);final boolean[] rate={false};
   tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){
    public void onStart(String id){} public void onDone(String id){fini.release();} public void onError(String id){rate[0]=true;fini.release();}});
@@ -79,7 +90,7 @@ public class Main extends Activity {
   for(int i=0;i<a.length();i++){
    int r=a.getJSONObject(i).getInt("r");
    if(!fr.isEmpty())tts.setVoice(fr.get(r%fr.size()));
-   tts.setPitch(tons[r%tons.length]);
+   tts.setPitch((float)a.getJSONObject(i).optDouble("h",tons[r%tons.length]));
    if(tts.synthesizeToFile(a.getJSONObject(i).getString("t"),null,f,"l"+i)!=0)throw new IOException();
    if(!fini.tryAcquire(60,java.util.concurrent.TimeUnit.SECONDS)||rate[0])throw new IOException();
    byte[] w=read(new FileInputStream(f));java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(w).order(java.nio.ByteOrder.LITTLE_ENDIAN);
