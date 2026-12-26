@@ -2,7 +2,7 @@
 <title>VYRO</title>
 <meta name="claude:search" content="VYRO, un studio mobile en français pour fabriquer des épisodes animés avec l’IA : script, voix, vidéo et publication. Deux profils, style sombre violet avec projets et navigation en bas.">
 <style>
-@import url(https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&display=swap);
+@import url(https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap);
 :root{--t:#f6f3ff;--d:#a9a0c8;--v:#9b2cff;--c:#140b33;color-scheme:dark}
 *{box-sizing:border-box;margin:0}:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 body{background:radial-gradient(90% 45% at 110% 5%,#4a0fa8 0,transparent 60%),radial-gradient(80% 40% at -20% 100%,#2a0b7a 0,transparent 60%),#05021a;background-attachment:fixed;color:var(--t);font:15px/1.45 system-ui,sans-serif;min-height:100vh}
@@ -21,10 +21,10 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-b
 
 /* Design D : Affiche */
 :root{--t:#fff;--d:#dfe3ff;--c:#2435b8}
-body{background:#2b3fd1;font-family:Unbounded,system-ui,sans-serif;font-size:14px}
+body{background:#2b3fd1;font-family:Figtree,system-ui,sans-serif;font-size:14px}
 header{font-size:22px;letter-spacing:0;font-weight:800}
 h1{font-size:40px;line-height:1.05;font-weight:800;margin:12px 0;overflow-wrap:anywhere}h1 b{color:#fff}
-button,a.b{background:#fff;color:#1b2a9e;font:800 15px Unbounded,system-ui,sans-serif;min-height:52px}
+button,a.b{background:#fff;color:#1b2a9e;font:800 15px Figtree,system-ui,sans-serif;min-height:52px}
 button.g,a.g,li button{background:transparent;color:#fff;border:2px solid #fff}li.on button{background:#fff;color:#1b2a9e}
 li button{min-height:44px;font-size:11px}
 .g:not(button):not(a),.card{background:transparent;border:2px solid #fff}button.card{color:#fff;font-weight:400}
@@ -47,6 +47,28 @@ input[type=range]{accent-color:#fff;padding:0;border:0;background:none}
 li{min-width:0}li button{padding-left:0;padding-right:0}
 #u:not(:empty){position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:#000a}
 #u .card{margin:0!important;max-width:360px;padding:24px;background:#2b3fd1;border-radius:24px;text-align:center}
+/* DA ampoule */
+body{background:#0a22d8 linear-gradient(160deg,#0519c4,#1738ee)}
+body::before,body::after{content:"";position:fixed;z-index:-1;background:#2f55ff;opacity:.55}
+body::before{width:75vw;height:200px;top:-70px;left:-12vw;border-radius:0 0 60% 45%}
+body::after{width:150vw;height:300px;bottom:-190px;left:-30vw;border-radius:50% 50% 0 0}
+header{letter-spacing:0;font-size:28px}
+.accueil{position:relative;padding-top:120px;margin-bottom:28px}.accueil h1{font-size:clamp(36px,11vw,48px);margin:0 0 18px}
+.accueil i{display:block;width:120px;height:12px;border-radius:9px;background:#7d98ff}
+.ampoule{position:absolute;right:-4px;top:-44px;width:160px}
+button.qui{display:flex;align-items:center;gap:18px;padding:14px 20px 14px 26px;margin-top:18px;background:#fff;color:#10175c;font-size:28px;text-align:left;box-shadow:0 10px 24px #0004}
+.qui span{display:grid;place-items:center;flex:none;width:70px;height:70px;border-radius:50%;background:#dbe3ff}.qui span svg{width:36px}
+.qui span:last-child{margin-left:auto;width:52px;height:52px;background:#eef1ff}.qui span:last-child svg{width:26px}
+nav{background:#0a22d8}
+.accueil em{position:absolute;z-index:-1;right:-70px;bottom:-10px;width:120px;height:120px;border-radius:50%;background:#2f55ff77}
+.accueil s,.accueil s::after{position:absolute;left:8px;top:calc(100vh - 190px);width:10px;height:34px;border-radius:9px;background:#5c7cff;rotate:-35deg;content:""}.accueil s::after{left:24px;top:-18px;rotate:25deg}
+#v .card{background:#fff;border:0;color:#10175c;box-shadow:0 10px 24px #0004;border-radius:28px}
+#v .card p{color:#4a5290}#v button.card{color:#10175c}
+#v .card button{background:#0a2be0;color:#fff;border:0}
+#v .card input{background:#eef1ff;color:#10175c;border:0}#v .card input::placeholder{color:#4a5290}
+#v .card:has(input[type=range]){background:#2f55ff66;color:#fff}#v .card:has(input[type=range]) p{color:#fff}
+#v .card:has(input[type=range]) input{background:none}
+#v .card:has(input[type=range]) button{background:#fff;color:#10175c}
 </style></head><body><main><header>VYRO</header><div id="u"></div><div id="v"></div><p id="m" role="status"></p></main><nav id="b"></nav>
 <script src="prompt.js"></script>
 <script>
@@ -144,8 +166,9 @@ const etape=()=>[
 ()=>`<p>VYRO enregistre l’audio, puis l’envoie à Claude avec le prompt. Si le texte n’apparaît pas, colle-le : il est déjà copié.</p><button onclick="claude()">${A?"Envoyer à Claude":"Copier le prompt"}</button><button class="g" onclick="D().n=3;go('sp')">J’ai ma vidéo</button>`,
 ()=>ouvre("Ouvrir TikTok","com.zhiliaoapp.musically","https://www.tiktok.com/upload")+`<button onclick="fini()">Épisode terminé</button>`][D().n]();
 const carte=(t,s,f)=>`<button class="card" onclick="${f}"><b>${t}</b><p>${s}</p></button>`;
+const ampoule=`<svg class="ampoule" viewBox="0 0 120 130" aria-hidden="true"><path d="M12 45L27 53M7 74L24 72M84 8L80 23M112 28L98 37" stroke="#ffd83d" stroke-width="7" stroke-linecap="round"/><g transform="rotate(-12 62 72)"><circle cx="62" cy="64" r="37" fill="#ffc21f"/><circle cx="52" cy="52" r="20" fill="#ffda5c"/><path d="M45 92h34v12H45z" fill="#ffc21f"/><path d="M46 104h32M48 114h28M55 123h14" stroke="#4d7cff" stroke-width="8" stroke-linecap="round"/><path d="M50 54q1-13 13-13t12 11q0 7-8 11t-5 11" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="62" cy="87" r="5" fill="#fff"/></g></svg>`;
 function draw(){const p=S.p,d=S.u?D():{};let h;
-if(p=="home")h=`<h1>Qui crée<br><b>aujourd’hui ?</b></h1>`+["Steven","Ayron"].map(u=>`<button class="hero" style="font-size:30px;text-align:left" onclick="entrer('${u}')">${u}</button>`).join("");
+if(p=="home")h=`<div class="accueil">${ampoule}<h1>Qui crée<br>aujourd’hui ?</h1><i></i><em></em><s></s></div>`+["Steven","Ayron"].map(u=>`<button class="qui" onclick="entrer('${u}')"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="5" fill="#0a2be0"/><path d="M2 20q0-7 10-7t10 7q0 2-10 2T2 20z" fill="#0a2be0"/></svg></span>${u}<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="#0a2be0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>`).join("");
 else if(p=="cle")h=`<h1>Connecte <b>OpenAI</b></h1><p>Pour ${S.u}. Crée une clé, copie-la et reviens : VYRO la récupère. L’usage de l’API est payant.</p><button onclick="demander()">Créer ma clé</button><input type="password" placeholder="Ou colle ta clé ici" aria-label="Clé OpenAI" onchange="cle(this.value)"><button class="g" onclick="go('studio')">Plus tard</button>`;
 else if(p=="studio")h=`<h1>Studio de <b>${S.u}</b></h1><p>Crée, imagine, partage.</p>`+(S.u=="Steven"?`<div class="hero">${art}<p>✦ Créer une vidéo IA</p><h2>South<br>Park</h2><button onclick="commencer()">Commencer →</button></div><h2>Mes projets</h2>`+carte("South Park","Dernière modification : "+date(d.at),"go('sp')"):`<div class="card">Aucune série pour l’instant.</div>`)+`<h2>Accès rapide</h2><div class="q">${carte("Mes vidéos","Épisodes finis","go('videos')")}${carte("Crédits","OpenAI",A?"A.app('','https://platform.openai.com/settings/organization/billing')":"go('profil')")}${carte("Mon profil",S.u,"go('profil')")}${carte("Changer","Autre créateur","go('home')")}</div>`;
 else if(p=="videos")h=`<h1>Mes <b>vidéos</b></h1>`+((d.hist||[]).map((x,i)=>carte(esc(x.t),date(x.at)+" · toucher pour copier le script",`copy(D().hist[${i}].s)`)).join("")||`<p>Termine un épisode pour le retrouver ici.</p>`);
