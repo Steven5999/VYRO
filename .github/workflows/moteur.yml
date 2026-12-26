@@ -9,6 +9,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           curl -fsSL -o /tmp/ort.jar https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.22.0/onnxruntime-1.22.0.jar
-          curl -fsSL -o /tmp/parole.onnx https://huggingface.co/TigreGotico/voiceclonnx-rvc/resolve/main/contentvec_768l12.onnx
+          curl -fsSL --retry 6 --retry-all-errors --retry-delay 30 -o /tmp/parole.onnx https://huggingface.co/TigreGotico/voiceclonnx-rvc/resolve/main/contentvec_768l12.onnx
           mkdir /tmp/c && javac -cp /tmp/ort.jar -d /tmp/c src/com/vyro/app/Pth.java src/com/vyro/app/Moteur.java test/Essai.java
           java -cp /tmp/c:/tmp/ort.jar Essai /tmp/parole.onnx
