@@ -79,6 +79,43 @@ if(!l.length)return say("Il manque le script.");noms=Object.keys(roles);if(occup
 function voixPretes(b,m){occupe=false;marques=m;wav=new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}
 function voixRatees(){occupe=false;say("Voix impossibles. Installe une voix française dans les réglages de synthèse vocale du téléphone.")}
 let marques=null,noms=[];
+// Wan 2.2 sur le PC, via ComfyUI
+const base=()=>{let a=(S.pc||"").trim().replace(/\/+$/,"");if(!a)return"";if(!/^https?:\/\//.test(a))a="http://"+a;return/:\d+$/.test(a)?a:a+":8188"};
+function adresse(v){S.pc=v.trim();save()}
+function workflow(texte){return{
+"1":{class_type:"UNETLoader",inputs:{unet_name:"wan2.2_ti2v_5B_fp16.safetensors",weight_dtype:"default"}},
+"2":{class_type:"CLIPLoader",inputs:{clip_name:"umt5_xxl_fp8_e4m3fn_scaled.safetensors",type:"wan"}},
+"3":{class_type:"VAELoader",inputs:{vae_name:"wan2.2_vae.safetensors"}},
+"4":{class_type:"ModelSamplingSD3",inputs:{model:["1",0],shift:8}},
+"5":{class_type:"CLIPTextEncode",inputs:{clip:["2",0],text:texte}},
+"6":{class_type:"CLIPTextEncode",inputs:{clip:["2",0],text:"texte, sous-titres, logo, flou, image fixe, mauvaise qualité, mains déformées, membres en trop"}},
+"7":{class_type:"Wan22ImageToVideoLatent",inputs:{vae:["3",0],width:704,height:1280,length:121,batch_size:1}},
+"8":{class_type:"KSampler",inputs:{model:["4",0],positive:["5",0],negative:["6",0],latent_image:["7",0],seed:Math.floor(Math.random()*1e15),steps:20,cfg:5,sampler_name:"uni_pc",scheduler:"simple",denoise:1}},
+"9":{class_type:"VAEDecode",inputs:{samples:["8",0],vae:["3",0]}},
+"10":{class_type:"CreateVideo",inputs:{images:["9",0],fps:24}},
+"11":{class_type:"SaveVideo",inputs:{video:["10",0],filename_prefix:"vyro/clip",format:"auto",codec:"auto"}}}}
+const scene=x=>"Dessin animé comique en 2D, couleurs vives, personnages entièrement originaux, format vertical. "+(D().idee?"Histoire : "+D().idee+". ":"")+(x.nom=="NARRATEUR"?"Scène : ":"Le personnage "+x.nom+" parle avec des gestes expressifs : ")+x.t;
+function blocWan(){return`<h2>Créer avec Wan (mon PC)</h2><p>ComfyUI doit être ouvert sur ton PC, sur le même Wi-Fi. Clips de 5 secondes, sans le son.</p><input aria-label="Adresse du PC" placeholder="Adresse du PC, ex. 192.168.1.20" value="${esc(S.pc||"")}" oninput="adresse(this.value)"><button class="g" onclick="tester()">Tester la connexion</button><button class="g" onclick="creerClips(1)">Créer un clip d’essai</button><button onclick="creerClips(0)">Créer un clip par réplique</button><div id="wan">${listeClips()}</div>`}
+const listeClips=()=>(D().wan||[]).map((c,i)=>`<div class="card"><b>Clip ${i+1}</b><p>${esc(c.t)}</p>${c.url?`<video controls preload="metadata" src="${esc(c.url)}" style="width:100%;border-radius:12px"></video>`:`<p>${c.err?"Échec : "+esc(c.err):"En cours sur le PC…"}</p>`}</div>`).join("");
+function montrer(){const e=$("#wan");if(e)e.innerHTML=listeClips()}
+async function tester(){if(!base())return say("Écris l’adresse de ton PC.");say("Connexion…");
+try{const r=await fetch(base()+"/system_stats");if(!r.ok)throw 0;say("PC connecté.");suivre()}catch(e){say("PC introuvable. Vérifie l’adresse, le Wi-Fi et les réglages de ComfyUI.")}}
+let envoi=false;
+async function creerClips(essai){if(!base())return say("Écris l’adresse de ton PC.");let{l}=repliques();if(!l.length)return say("Il manque le texte.");if(envoi)return;envoi=true;if(essai)l=l.slice(0,1);
+const d=D();d.wan=[];montrer();
+try{for(let i=0;i<l.length;i++){say(`Envoi du clip ${i+1} sur ${l.length}…`);
+const r=await fetch(base()+"/prompt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:workflow(scene(l[i]))})});
+const j=await r.json().catch(()=>({}));if(!r.ok){const n=Object.values(j.node_errors||{})[0];throw Error(n?n.errors.map(x=>x.details||x.message).join(", "):(j.error&&j.error.message)||"refus de ComfyUI")}
+d.wan.push({id:j.prompt_id,t:l[i].t});save();montrer()}
+say("Envoyé. Ton PC travaille, cela peut prendre plusieurs minutes par clip.")}
+catch(e){say("Envoi impossible : "+e.message)}envoi=false;suivre()}
+let minuteur=null;
+async function suivre(){clearTimeout(minuteur);const d=D(),reste=(d.wan||[]).filter(c=>!c.url&&!c.err);if(!reste.length||!base())return;
+for(const c of reste){try{const h=(await(await fetch(base()+"/history/"+c.id)).json())[c.id];if(!h)break;
+const f=Object.values(h.outputs||{}).flatMap(o=>Object.values(o).flat()).find(x=>x&&x.filename);
+if(f){c.url=base()+"/view?"+new URLSearchParams({filename:f.filename,subfolder:f.subfolder||"",type:f.type||"output"});save();montrer()}
+else if(h.status&&h.status.status_str=="error"){c.err="voir la fenêtre ComfyUI";save();montrer()}}catch(e){break}}
+minuteur=setTimeout(suivre,5000)}
 async function cle(k){k=k.trim();if(!k.startsWith("sk-"))return say("Une clé OpenAI commence par sk-.");say("Vérification de la clé…");
 try{const r=await fetch("https://api.openai.com/v1/models",{headers:{Authorization:"Bearer "+k}});if(!r.ok)return say("OpenAI refuse cette clé.");const l=cles();if(!l.includes(k))l.push(k);D().cle=k;D().attente=0;go("studio");say("OpenAI connecté.")}catch(e){say("Pas de connexion internet.")}}
 function demander(){D().attente=1;save();A.app("","https://platform.openai.com/api-keys")}
@@ -96,7 +133,7 @@ const art=`<svg viewBox="0 0 120 100" aria-hidden="true"><circle cx="92" cy="22"
 const etape=()=>[
 ()=>`<textarea id="t" style="min-height:260px" aria-label="Ton texte" placeholder="Écris une idée ou colle ton texte (vide : ChatGPT invente)" oninput="saisir(this.value)">${esc(D().script)}</textarea><button onclick="demanderGpt()">Demander à ChatGPT</button><button class="g" onclick="coller()">Coller mon texte</button><button id="ok" style="display:${(D().script||"").trim()?"block":"none"}" onclick="suivant()">Valider</button>`,
 ()=>reglages()+`<button onclick="gratuit()">${wav?"Refaire":"Créer"} les voix (gratuit)</button>`+(D().cle?`<button class="g" onclick="voix()">Voix OpenAI (clé API)</button>`:"")+(wav?`<audio controls src="${URL.createObjectURL(wav)}" style="width:100%;margin-top:12px"></audio><button onclick="D().n=2;go('sp')">Passer à la vidéo</button>`:""),
-()=>`<p>VYRO enregistre l’audio, puis l’envoie à Claude avec le prompt. Si le texte n’apparaît pas, colle-le : il est déjà copié.</p><button onclick="claude()">${A?"Envoyer à Claude":"Copier le prompt"}</button><button class="g" onclick="D().n=3;go('sp')">J’ai ma vidéo</button>`,
+()=>`<p>VYRO enregistre l’audio, puis l’envoie à Claude avec le prompt. Si le texte n’apparaît pas, colle-le : il est déjà copié.</p><button onclick="claude()">${A?"Envoyer à Claude":"Copier le prompt"}</button><button class="g" onclick="D().n=3;go('sp')">J’ai ma vidéo</button>`+blocWan(),
 ()=>ouvre("Ouvrir TikTok","com.zhiliaoapp.musically","https://www.tiktok.com/upload")+`<button onclick="fini()">Épisode terminé</button>`][D().n]();
 const carte=(t,s,f)=>`<button class="card" onclick="${f}"><b>${t}</b><p>${s}</p></button>`;
 function draw(){const p=S.p,d=S.u?D():{};let h;
