@@ -125,7 +125,7 @@ const entrer=u=>{S.u=u;wav=null;go("studio")};
 function commencer(){D().n=0;go("sp")}
 function suivant(){D().n=1;go("sp");gratuit()}
 const video=()=>{const v=P.indexOf("## MODE VIDÉO");if(v<0)return prompt_();const r=P.indexOf("## Règle absolue"),f=P.indexOf("Regarde uniquement");
-return(r<0||f<r?"":P.slice(r,f).trim()+"\n\n")+"Crée la vidéo à partir de l’audio joint.\n\n"+P.slice(v).replace("ignore « Idée » et ","")};
+return"# Vidéo à créer\n\nCrée la vidéo à partir de l’audio joint.\n\n"+(r<0||f<r?"":P.slice(r,f).trim()+"\n\n")+P.slice(v).replace("ignore « Idée » et ","")};
 const videoScript=()=>{const t=(D().script||"").trim();return t?video().replace("tire l'histoire de l'audio","suis l'histoire du script ci-dessous")+"\n\n## Script de la voix off (déjà écrit)\nL’audio joint lit ce texte : sers-t’en pour les scènes et les sous-titres. Les noms avant « : » indiquent qui parle, ne les affiche pas.\n\n"+t:video()};
 function claude(){if(!A)return copy(videoScript());A.copy(videoScript());if(!wav)return say("Crée d’abord les voix.");const f=new FileReader();f.onload=()=>A.save(f.result.split(",")[1],videoScript(),"vyro-voix.wav");f.readAsDataURL(wav)}
 function fini(){const d=D();if(d.script)d.hist=[{t:d.idee||d.script.slice(0,50),at:Date.now(),s:d.script},...d.hist||[]];d.idee=d.script="";d.n=0;wav=null;go("videos")}
