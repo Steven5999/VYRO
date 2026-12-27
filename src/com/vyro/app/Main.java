@@ -43,18 +43,24 @@ public class Main extends Activity {
  /** Vues, j'aime, commentaires et partages lus sur la page publique de la vidéo. */
  @JavascriptInterface public void ttStats(final String url){
   if(!url.matches("https://((www|vm|vt|m)\\.)?tiktok\\.com/[^\\s\"'<>\\\\]+"))return;
-  new Thread(new Runnable(){public void run(){String r="null";
+  new Thread(new Runnable(){public void run(){String r="null",adresse=url,secours="";
    try{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(20000);
     c.setRequestProperty("User-Agent","Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
     c.setRequestProperty("Accept-Language","fr-FR,fr;q=0.9");
-    try{if(c.getResponseCode()==200)r=ttLire(new String(read(c.getInputStream()),"UTF-8"));}finally{c.disconnect();}
+    try{if(c.getResponseCode()==200){String page=new String(read(c.getInputStream()),"UTF-8");r=ttLire(page);secours=ttCouverture(page);
+     String fin=c.getURL().toString().split("\\?")[0];if(fin.contains("/video/")||fin.contains("/photo/"))adresse=fin;}}finally{c.disconnect();}
    }catch(Exception e){}
    // miniature : adresse publique d'intégration de TikTok
-   try{HttpURLConnection c=(HttpURLConnection)new URL("https://www.tiktok.com/oembed?url="+URLEncoder.encode(url,"UTF-8")).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(20000);
+   try{HttpURLConnection c=(HttpURLConnection)new URL("https://www.tiktok.com/oembed?url="+URLEncoder.encode(adresse,"UTF-8")).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(20000);
     try{if(c.getResponseCode()==200){String img=new org.json.JSONObject(new String(read(c.getInputStream()),"UTF-8")).optString("thumbnail_url");
      if(img.startsWith("https://"))r=(r.equals("null")?new org.json.JSONObject():new org.json.JSONObject(r)).put("img",img).toString();}}finally{c.disconnect();}
    }catch(Exception e){}
+   try{if(secours.length()>0&&(r.equals("null")||!new org.json.JSONObject(r).has("img")))r=(r.equals("null")?new org.json.JSONObject():new org.json.JSONObject(r)).put("img",secours).toString();}catch(Exception e){}
    js("ttRecu("+org.json.JSONObject.quote(url)+","+r+")");}}).start();}
+ static String ttCouverture(String page){
+  java.util.regex.Matcher m=java.util.regex.Pattern.compile("\"(?:originCover|cover)\":\"(https:[^\"]+)\"").matcher(page);
+  if(!m.find())return "";
+  try{return new org.json.JSONObject("{\"u\":\""+m.group(1)+"\"}").getString("u");}catch(Exception e){return "";}}
  static String ttLire(String page){
   java.util.regex.Matcher bloc=java.util.regex.Pattern.compile("\"stats\":\\{([^{}]*\"playCount\"[^{}]*)\\}").matcher(page);
   if(!bloc.find())return "null";
@@ -63,11 +69,19 @@ public class Main extends Activity {
   for(String[] k:champs){java.util.regex.Matcher m=java.util.regex.Pattern.compile("\""+k[1]+"\":\"?(\\d+)").matcher(bloc.group(1));
    if(m.find())r.append(r.length()>1?",":"").append("\""+k[0]+"\":"+m.group(1));}
   return r.append("}").toString();}
- /** Ouvre l'agenda avec l'événement prérempli ; aucune permission nécessaire. */
- @JavascriptInterface public boolean rappel(String titre,double debut){
-  try{startActivity(new Intent(Intent.ACTION_INSERT).setData(Uri.parse("content://com.android.calendar/events"))
-   .putExtra("title",titre).putExtra("beginTime",(long)debut).putExtra("endTime",(long)debut+900000L));return true;}
-  catch(Exception e){return false;}}
+ /** Choix de la date puis de l'heure avec les sélecteurs du téléphone. */
+ @JavascriptInterface public void choisirDate(final String cle,final double actuel){runOnUiThread(new Runnable(){public void run(){
+  if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},20);
+  final java.util.Calendar c=java.util.Calendar.getInstance();
+  if(actuel>0)c.setTimeInMillis((long)actuel);else{c.add(java.util.Calendar.DATE,1);c.set(java.util.Calendar.HOUR_OF_DAY,18);c.set(java.util.Calendar.MINUTE,0);}
+  new android.app.DatePickerDialog(Main.this,new android.app.DatePickerDialog.OnDateSetListener(){public void onDateSet(android.widget.DatePicker v,int an,int mois,int jour){
+   c.set(an,mois,jour);
+   new android.app.TimePickerDialog(Main.this,new android.app.TimePickerDialog.OnTimeSetListener(){public void onTimeSet(android.widget.TimePicker v,int h,int min){
+    c.set(java.util.Calendar.HOUR_OF_DAY,h);c.set(java.util.Calendar.MINUTE,min);c.set(java.util.Calendar.SECOND,0);c.set(java.util.Calendar.MILLISECOND,0);
+    js("ttDate("+org.json.JSONObject.quote(cle)+","+c.getTimeInMillis()+")");
+   }},c.get(java.util.Calendar.HOUR_OF_DAY),c.get(java.util.Calendar.MINUTE),true).show();
+  }},c.get(java.util.Calendar.YEAR),c.get(java.util.Calendar.MONTH),c.get(java.util.Calendar.DAY_OF_MONTH)).show();}});}
+ @JavascriptInterface public void rappels(String liste){Rappel.programmer(getApplicationContext(),liste);}
  static final String PAROLE="https://huggingface.co/TigreGotico/voiceclonnx-rvc/resolve/main/contentvec_768l12.onnx";
  synchronized File preparer(String id)throws IOException{
   File m=new File(getFilesDir(),id+".onnx"),p=new File(getFilesDir(),id+".pth");
