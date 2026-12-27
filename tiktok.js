@@ -1,8 +1,8 @@
-// « Mes vidéos » : lien TikTok, miniature et stats saisies à la main
+// « Mes vidéos » : lien TikTok, miniature et stats lues sur la page publique, ou saisies à la main
 const ttValide=u=>/^https:\/\/((www|vm|vt|m)\.)?tiktok\.com\/[^\s"'<>\\]+$/.test(u);
 const ttId=u=>(u.match(/\/video\/(\d+)/)||[])[1];
 const ttMini={};
-const TT_STATS=[["vues","Vues"],["likes","J’aime"],["com","Commentaires"],["part","Partages"]];
+const TT_STATS=[["vues","Vues"],["likes","J’aime"]];
 function ttRedessine(){if(S.p=="videos"){const y=scrollY;draw();scrollTo(0,y)}}
 async function ttCharger(u){if(u in ttMini)return;ttMini[u]=null;
 try{const r=await fetch("https://www.tiktok.com/oembed?url="+encodeURIComponent(u));const j=await r.json();ttMini[u]=j.thumbnail_url?{img:j.thumbnail_url,titre:j.title||""}:false}
@@ -19,7 +19,11 @@ if(m)h+=`<img src="${esc(m.img)}" alt="Miniature TikTok" style="${cadre}"><p>${e
 else if(m===false)h+=id?`<iframe src="https://www.tiktok.com/player/v1/${id}" title="Vidéo TikTok" style="${cadre}"></iframe>`:`<p>Miniature indisponible. Essaie avec le lien complet (avec /video/).</p>`;
 const s=x.tt_stats||{};
 h+=`<div class="q">`+TT_STATS.map(([k,n])=>`<label><p>${n}</p><input inputmode="numeric" value="${esc(s[k]||"")}" onchange="ttStat(${i},'${k}',this.value)"></label>`).join("")+`</div>`;
-if(x.tt_le)h+=`<p>Stats saisies le ${date(x.tt_le)}</p>`;
+if(x.tt_le)h+=`<p>Stats du ${date(x.tt_le)}</p>`;
+if(window.Montage&&window.Montage.ttStats)h+=`<button onclick="ttActu(${i})">Actualiser</button>`;
 return h+`<button onclick="ttVoir(${i})">Voir sur TikTok</button>`}
+function ttActu(i){say("Lecture des stats…");window.Montage.ttStats(D().hist[i].tt_url)}
+function ttRecu(u,vues,likes){if(vues<0)return say("Stats illisibles. Tu peux les saisir à la main.");
+for(const x of D().hist||[])if(x.tt_url==u){x.tt_stats={vues:String(vues),likes:String(likes)};x.tt_le=Date.now()}save();say("Stats à jour.");ttRedessine()}
 const ttPage=pageVideos;
 pageVideos=()=>ttPage().replace(/<button onclick="ouvrir\((\d+)\)">/g,(b,i)=>ttBloc(+i)+b);
