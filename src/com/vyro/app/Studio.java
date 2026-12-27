@@ -21,6 +21,10 @@ public class Studio extends Main {
   try{w.loadDataWithBaseURL("file:///android_asset/",new String(read(getAssets().open("index.html")),"UTF-8"),"text/html","UTF-8",null);}catch(IOException e){}
  }
  class Pont {
+  OutputStream recue;File copie(){return new File(getCacheDir(),"reprise.mp4");}
+  @JavascriptInterface public void videoDebut(){video=null;try{recue=new FileOutputStream(copie());}catch(IOException e){recue=null;}}
+  @JavascriptInterface public void videoBloc(String b){try{if(recue!=null)recue.write(android.util.Base64.decode(b,0));}catch(IOException e){recue=null;}}
+  @JavascriptInterface public void videoFin(){try{if(recue!=null){recue.close();video=Uri.fromFile(copie());}}catch(IOException e){}recue=null;}
   @JavascriptInterface public void sansImages(){try{if(img!=null)img.close();}catch(IOException e){}img=null;images.clear();h264().delete();}
   @JavascriptInterface public void debutImages(int l,int h){sansImages();largeur=l;hauteur=h;try{img=new FileOutputStream(h264());}catch(IOException e){}}
   @JavascriptInterface public void image(String b,double t,boolean cle){try{if(img==null)return;byte[] d=android.util.Base64.decode(b,0);img.write(d);images.add(new long[]{d.length,(long)t,cle?1:0});}catch(IOException e){img=null;images.clear();}}
