@@ -49,6 +49,11 @@ public class Main extends Activity {
     c.setRequestProperty("Accept-Language","fr-FR,fr;q=0.9");
     try{if(c.getResponseCode()==200)r=ttLire(new String(read(c.getInputStream()),"UTF-8"));}finally{c.disconnect();}
    }catch(Exception e){}
+   // miniature : adresse publique d'intégration de TikTok
+   try{HttpURLConnection c=(HttpURLConnection)new URL("https://www.tiktok.com/oembed?url="+URLEncoder.encode(url,"UTF-8")).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(20000);
+    try{if(c.getResponseCode()==200){String img=new org.json.JSONObject(new String(read(c.getInputStream()),"UTF-8")).optString("thumbnail_url");
+     if(img.startsWith("https://"))r=(r.equals("null")?new org.json.JSONObject():new org.json.JSONObject(r)).put("img",img).toString();}}finally{c.disconnect();}
+   }catch(Exception e){}
    js("ttRecu("+org.json.JSONObject.quote(url)+","+r+")");}}).start();}
  static String ttLire(String page){
   java.util.regex.Matcher bloc=java.util.regex.Pattern.compile("\"stats\":\\{([^{}]*\"playCount\"[^{}]*)\\}").matcher(page);
