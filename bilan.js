@@ -1,5 +1,5 @@
 // « Mes vidéos » : objectif de la semaine, meilleure heure et comparaison des créateurs
-const videosDe=u=>((S.d[u]||{}).hist||[]);
+let videosDe=u=>((S.d[u]||{}).hist||[]);
 const somme=u=>videosDe(u).reduce((a,x)=>a+ttVues(x),0);
 // l'identifiant d'une vidéo TikTok contient sa date de publication
 const publiee=x=>{const m=(x.tt_url||"").match(/\/video\/(\d{15,})/);return m?Number(BigInt(m[1])>>32n)*1000:0};
