@@ -1,0 +1,48 @@
+package com.vyro.app;
+import android.content.Intent;import android.net.Uri;import android.os.Bundle;import android.webkit.*;
+import java.io.*;
+
+/** Main, plus le choix d'une vidéo et l'enregistrement du montage. */
+public class Studio extends Main {
+ Uri video;OutputStream pcm;
+ File pcm(){return new File(getCacheDir(),"mix.pcm");}
+ public void onCreate(Bundle b){
+  super.onCreate(b);
+  w.addJavascriptInterface(new Pont(),"Montage");
+  w.setWebChromeClient(new WebChromeClient(){public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){
+   if(choix!=null)choix.onReceiveValue(null);choix=cb;
+   String[] t=p.getAcceptTypes();boolean film=t.length>0&&t[0].startsWith("video");
+   Intent i=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(film?"video/*":"audio/*");
+   if(!film)i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+   startActivityForResult(i,film?10:2);return true;}});
+  // recharger pour que la page voie l'objet Montage
+  try{w.loadDataWithBaseURL("file:///android_asset/",new String(read(getAssets().open("index.html")),"UTF-8"),"text/html","UTF-8",null);}catch(IOException e){}
+ }
+ class Pont {
+  @JavascriptInterface public void debut(){try{if(pcm!=null)pcm.close();pcm=new FileOutputStream(pcm());}catch(IOException e){pcm=null;}}
+  @JavascriptInterface public void bloc(String b){try{if(pcm!=null)pcm.write(android.util.Base64.decode(b,0));}catch(IOException e){pcm=null;}}
+  @JavascriptInterface public void exporter(){
+   try{if(pcm==null||video==null)throw new IOException();pcm.close();
+    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/mp4").putExtra(Intent.EXTRA_TITLE,"vyro-episode.mp4"),11);
+   }catch(Exception e){js("montageFini(false,'Choisis de nouveau la vidéo.')");}}
+ }
+ protected void onActivityResult(int q,int r,Intent i){
+  Uri u=r==RESULT_OK&&i!=null?i.getData():null;
+  if(q==10){if(u!=null)video=u;if(choix!=null)choix.onReceiveValue(u==null?null:new Uri[]{u});choix=null;return;}
+  if(q==11){if(u==null)js("montageFini(false,'Enregistrement annulé.')");else monter(u);return;}
+  super.onActivityResult(q,r,i);
+ }
+ void monter(final Uri sortie){
+  ecran(true);js("say('Enregistrement de la vidéo…')");
+  new Thread(new Runnable(){public void run(){
+   File tmp=new File(getCacheDir(),"montage.mp4");
+   try{
+    Montage.creer(Studio.this,video,pcm(),tmp);
+    try(InputStream in=new FileInputStream(tmp);OutputStream o=getContentResolver().openOutputStream(sortie,"w")){
+     byte[] b=new byte[65536];int n;while((n=in.read(b))>0)o.write(b,0,n);}
+    js("montageFini(true,'')");
+   }catch(Throwable e){js("montageFini(false,'Cette vidéo ne peut pas être montée. Essaie un fichier MP4.')");}
+   finally{tmp.delete();pcm().delete();ecran(false);}
+  }}).start();
+ }
+}
