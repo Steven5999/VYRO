@@ -27,3 +27,14 @@ function ttRecu(u,vues,likes){if(vues<0)return say("Stats illisibles. Tu peux le
 for(const x of D().hist||[])if(x.tt_url==u){x.tt_stats={vues:String(vues),likes:String(likes)};x.tt_le=Date.now()}save();say("Stats à jour.");ttRedessine()}
 const ttPage=pageVideos;
 pageVideos=()=>ttPage().replace(/<button onclick="ouvrir\((\d+)\)">/g,(b,i)=>ttBloc(+i)+b);
+
+// Fiches repliables : repliée, une fiche ne garde que son titre et sa date
+function ttPlier(i){const x=D().hist[i];x.plie=!x.plie;save();ttRedessine()}
+function ttToutPlier(v){for(const x of D().hist||[])x.plie=v;save();ttRedessine()}
+const ttEntiere=pageVideos;
+pageVideos=()=>{const z=document.createElement("template");z.innerHTML=ttEntiere();const h=D().hist||[];
+z.content.querySelectorAll(".card").forEach((c,i)=>{const plie=h[i].plie;if(plie)[...c.children].slice(2).forEach(e=>e.remove());
+c.insertAdjacentHTML("beforeend",`<button onclick="ttPlier(${i})">${plie?"▼ Agrandir":"▲ Réduire"}</button>`)});
+const tous=h.length&&h.every(x=>x.plie);
+if(h.length>1)z.content.querySelector("h1").insertAdjacentHTML("afterend",`<button class="g" onclick="ttToutPlier(${!tous})">${tous?"Tout agrandir":"Tout réduire"}</button>`);
+return z.innerHTML};

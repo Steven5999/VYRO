@@ -12,7 +12,7 @@ draw();
 
 // Titre et hashtags de l'épisode, via l'application ChatGPT
 const recu0=recu,fini0=fini,draw1=draw;
-const consigneTitre=s=>"La vidéo de l’épisode est terminée. Écris en français un titre d’épisode court et accrocheur, sans dévoiler la chute, puis une ligne de hashtags : #dansmaville #animation"+(ayron()?"":" #southpark")+" et 3 à 5 hashtags liés au sujet. Réponds uniquement avec le titre puis les hashtags.\n\nScript de l’épisode :\n"+(s||"").trim();
+const consigneTitre=s=>"La vidéo de l’épisode est terminée. Écris en français un titre d’épisode court et accrocheur, sans dévoiler la chute, puis une ligne avec exactement ces hashtags, sans en ajouter aucun autre : #danscetteville #animation #southpark #IA #roblox. Réponds uniquement avec le titre puis les hashtags.\n\nScript de l’épisode :\n"+(s||"").trim();
 const cible=(d,k)=>k=="ep"?d:(d.hist||[]).find(x=>x.at===k);
 function titrer(k){const d=D(),c=cible(d,k);if(!c)return;d.tt=k;save();const t=consigneTitre(k=="ep"?d.script||d.idee:c.s);if(!A)return copy(t);if(A.chatgptTexte)A.chatgptTexte(t);else A.chatgpt(t)}
 function poserTitre(k,t){const d=D(),c=cible(d,k);if(!c||!t.trim())return say("Rien à coller. Copie d’abord le titre.");c.titre=t.trim();d.tt=0;save();go(k=="ep"?"sp":"videos");say("Titre enregistré.")}
