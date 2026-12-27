@@ -77,4 +77,3 @@ draw=function(){stopMusique();draw2();if(S.p!="sp")return;const d=D(),v=$("#v"),
 ol.innerHTML=["Script","Voix","Vidéo","Édition","TikTok"].map((n,i)=>`<li class="${i==(ed?3:d.n==3?4:d.n)?"on":""}"><button onclick="aller(${i})">${n}</button></li>`).join("");
 if(ed){while(ol.nextSibling)ol.nextSibling.remove();ol.insertAdjacentHTML("afterend",pageMontage());brancherFilm()}
 else if(d.n==2){const b=[...v.querySelectorAll("button")].find(x=>x.textContent=="J’ai ma vidéo");if(b)b.onclick=()=>aller(3)}};
-draw();

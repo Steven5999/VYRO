@@ -19,7 +19,7 @@ const h=d.hist||(d.hist=[]);let x=h.find(x=>x.id==d.id);const neuf=JSON.stringif
 if(!x){x={id:d.id};h.unshift(x)}
 if(JSON.stringify(x.etat)!=neuf){x.etat=etat;x.at=Date.now();x.s=d.script;x.titre=d.titre||"";x.t=(d.idee||d.script||"Sans titre").slice(0,60);save()}
 if(!charge&&(wav!=vuSon||film!=vuFilm)){vuSon=wav;vuFilm=film;media("readwrite",s=>s.put({wav,film},k)).catch(()=>say("Mémoire pleine : supprime d’anciens épisodes pour garder les vidéos."))}}
-setInterval(synchro,1500);
+setInterval(()=>{if(!document.hidden)synchro()},1500);
 window.addEventListener("pagehide",synchro);document.addEventListener("visibilitychange",synchro);
 
 function vierge(){const d=D();Object.assign(d,{id:"",idee:"",script:"",titre:"",n:0,ed:0,rep:0,blocDe:"",gpt:0,temps:null,tt:0});cle=null;charge=false;vider()}
@@ -31,7 +31,7 @@ if(S.u+"/"+d.id!=cle)charger(S.u+"/"+d.id);go("sp")}
 async function supprimer(i){const d=D(),x=d.hist[i];if(!confirm("Supprimer « "+x.t+" » ? C’est définitif."))return;const id=x.id;
 d.hist.splice(i,1);if(id&&d.id==id)vierge();save();draw();say("Épisode supprimé.");if(id)try{await media("readwrite",s=>s.delete(S.u+"/"+id))}catch(e){}}
 const NOMS=["Script","Voix","Vidéo","TikTok"];
-let pageVideos=()=>`<h1>Mes <b>vidéos</b></h1>`+((D().hist||[]).map((x,i)=>{const e=x.etat||{};return`<div class="card"><b>${esc(x.t)}</b><p>${date(x.at)} · étape ${e.ed?"Édition":NOMS[e.n||0]}</p>${x.titre?`<p style="white-space:pre-line">${esc(x.titre)}</p>`:""}<button onclick="ouvrir(${i})">Ouvrir</button><button onclick="supprimer(${i})">Supprimer</button></div>`}).join("")||`<p>Tes épisodes apparaîtront ici automatiquement.</p>`);
+let pageVideos;
 
 const draw3=draw;
 draw=function(){synchro();draw3();if(S.p=="videos")$("#v").innerHTML=pageVideos()};
@@ -41,4 +41,3 @@ const exporter2=exporter;let envoi=false;
 exporter=async()=>{const M=window.Montage;if(envoi)return;
 if(M&&film&&film.restaure){envoi=true;const f=film;say("Préparation de la vidéo…");try{M.videoDebut();for(let i=0;i<f.size;i+=196608){const u=new Uint8Array(await f.slice(i,i+196608).arrayBuffer());let t="";for(let j=0;j<u.length;j+=32768)t+=String.fromCharCode.apply(null,u.subarray(j,j+32768));M.videoBloc(btoa(t))}M.videoFin();f.restaure=false}catch(e){envoi=false;return say("Choisis de nouveau la vidéo.")}envoi=false}
 return exporter2()};
-draw();

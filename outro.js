@@ -61,6 +61,3 @@ function suite(i){const x=D().hist[i],e=x.etat||{},script=e.script||x.s;if(!scri
 synchro();vierge();const d=D();d.tons=copie(e.tons);d.voix=copie(e.voix);
 d.script="Suite de « "+(x.titre||x.t).split("\n")[0]+" » : mêmes personnages, nouvelle situation qui découle de la fin, sans répéter les gags.\n\nÉpisode précédent :\n"+sansBalises(script.replace(/\n/g," / "));
 save();go("sp");say("Touche « Écrire l’histoire ».")}
-const videos1=pageVideos;
-pageVideos=()=>{let i=0;return videos1().replace(/<button onclick="supprimer\((\d+)\)">/g,(m,n)=>`<button onclick="suite(${n})">Écrire la suite</button>`+m)};
-draw();
