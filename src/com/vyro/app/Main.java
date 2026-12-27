@@ -138,12 +138,14 @@ public class Main extends Activity {
     catch(OutOfMemoryError e){liberer();js("voixRatees('Mémoire du téléphone insuffisante.')");}
     catch(Throwable e){js("voixRatees("+(converti?"'La transformation de voix a échoué.'":"")+")");}
     finally{enCours=false;ecran(false);tts.shutdown();}}}).start();}});}
- android.speech.tts.TextToSpeech essai;boolean essaiPret;
+ android.speech.tts.TextToSpeech essai;boolean essaiPret,coupe;
+ @JavascriptInterface public void arreter(){runOnUiThread(new Runnable(){public void run(){coupe=true;if(essai!=null)essai.stop();}});}
  @JavascriptInterface public void ecouter(final int r,final float h,final String t){runOnUiThread(new Runnable(){public void run(){
-  if(essaiPret){jouer(r,h,t);return;}if(essai!=null)essai.shutdown();
+  coupe=false;if(essaiPret){jouer(r,h,t);return;}if(essai!=null)essai.shutdown();
   essai=new android.speech.tts.TextToSpeech(Main.this,new android.speech.tts.TextToSpeech.OnInitListener(){public void onInit(int etat){
    if(etat!=0){js("voixRatees()");return;}essaiPret=true;new android.os.Handler().post(new Runnable(){public void run(){jouer(r,h,t);}});}});}});}
  void jouer(int r,float h,String t){
+  if(coupe)return;
   essai.setLanguage(java.util.Locale.FRANCE);java.util.List<android.speech.tts.Voice> fr=voixFr(essai);
   if(!fr.isEmpty())essai.setVoice(fr.get(r%fr.size()));essai.setPitch(h);essai.speak(t,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"essai");}
  static java.util.List<android.speech.tts.Voice> voixFr(android.speech.tts.TextToSpeech moteur){
