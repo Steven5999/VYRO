@@ -11,7 +11,7 @@ curl -fsSL --retry 6 --retry-all-errors --retry-delay 30 -o out/ort.aar https://
 unzip -q -o out/ort.aar classes.jar "jni/arm64-v8a/*" "jni/armeabi-v7a/*" -d out/ort
 mkdir -p out/lib && cp -r out/ort/jni/* out/lib/
 sed -i 's/^const histoire=/let histoire=/;s/^const video=/let video=/;s#^</script></body></html>#</script><script src="ayron.js"></script><script src="montage.js"></script><script src="titres.js"></script><script src="episodes.js"></script><script src="synchro.js"></script><script src="compact.js"></script><script src="outro.js"></script><script src="tiktok.js"></script><script src="persos.js"></script><script src="bilan.js"></script><script src="partage.js"></script></body></html>#' out/assets/index.html
-python3 -c 'import os,json;open("out/assets/prompt.js","w").write("const P="+json.dumps(os.environ["PROMPT"],ensure_ascii=False)+";const STYLE="+json.dumps(open("style.md",encoding="utf-8").read(),ensure_ascii=False)+";")'
+python3 -c 'import os,json;open("out/assets/prompt.js","w").write("const P="+json.dumps(os.environ["PROMPT"],ensure_ascii=False)+";const STYLE="+json.dumps(open("style.md",encoding="utf-8").read(),ensure_ascii=False)+";const DRIVE="+json.dumps(os.environ.get("DRIVE",""))+";")'
 echo "$BRANCH" > out/assets/branch.txt
 sed "s/versionCode=\"[0-9]*\"/versionCode=\"$CODE\"/" AndroidManifest.xml > out/AndroidManifest.xml
 J=/usr/lib/android-sdk/platforms/android-23/android.jar
