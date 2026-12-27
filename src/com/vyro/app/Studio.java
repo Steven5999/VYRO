@@ -34,15 +34,6 @@ public class Studio extends Main {
    try{if(pcm==null||video==null)throw new IOException();pcm.close();
     startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/mp4").putExtra(Intent.EXTRA_TITLE,"vyro-episode.mp4"),11);
    }catch(Exception e){js("montageFini(false,'Choisis de nouveau la vidéo.')");}}
-  @JavascriptInterface public void ttStats(final String u){new Thread(new Runnable(){public void run(){String q=org.json.JSONObject.quote(u);try{
-   java.net.URL a=new java.net.URL(u);if(!a.getProtocol().equals("https")||!(a.getHost().equals("tiktok.com")||a.getHost().endsWith(".tiktok.com")))throw new IOException();
-   java.net.HttpURLConnection c=(java.net.HttpURLConnection)a.openConnection();c.setConnectTimeout(15000);c.setReadTimeout(20000);
-   c.setRequestProperty("User-Agent","Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
-   String h=new String(read(c.getInputStream()),"UTF-8");
-   int i=h.indexOf("__UNIVERSAL_DATA_FOR_REHYDRATION__");i=h.indexOf('>',i)+1;
-   org.json.JSONObject s=new org.json.JSONObject(h.substring(i,h.indexOf("</script>",i))).getJSONObject("__DEFAULT_SCOPE__").getJSONObject("webapp.video-detail").getJSONObject("itemInfo").getJSONObject("itemStruct").getJSONObject("stats");
-   js("ttRecu("+q+","+s.getLong("playCount")+","+s.getLong("diggCount")+")");
-  }catch(Exception e){js("ttRecu("+q+",-1,-1)");}}}).start();}
  }
  protected void onActivityResult(int q,int r,Intent i){
   Uri u=r==RESULT_OK&&i!=null?i.getData():null;

@@ -40,6 +40,29 @@ public class Main extends Activity {
   Intent i=getPackageManager().getLaunchIntentForPackage(pkg);
   if(i==null&&url.startsWith("https://"))i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
   try{startActivity(i);}catch(Exception e){}}
+ /** Vues, j'aime, commentaires et partages lus sur la page publique de la vidéo. */
+ @JavascriptInterface public void ttStats(final String url){
+  if(!url.matches("https://((www|vm|vt|m)\\.)?tiktok\\.com/[^\\s\"'<>\\\\]+"))return;
+  new Thread(new Runnable(){public void run(){String r="null";
+   try{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(20000);
+    c.setRequestProperty("User-Agent","Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
+    c.setRequestProperty("Accept-Language","fr-FR,fr;q=0.9");
+    try{if(c.getResponseCode()==200)r=ttLire(new String(read(c.getInputStream()),"UTF-8"));}finally{c.disconnect();}
+   }catch(Exception e){}
+   // miniature : adresse publique d'intégration de TikTok
+   try{HttpURLConnection c=(HttpURLConnection)new URL("https://www.tiktok.com/oembed?url="+URLEncoder.encode(url,"UTF-8")).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(20000);
+    try{if(c.getResponseCode()==200){String img=new org.json.JSONObject(new String(read(c.getInputStream()),"UTF-8")).optString("thumbnail_url");
+     if(img.startsWith("https://"))r=(r.equals("null")?new org.json.JSONObject():new org.json.JSONObject(r)).put("img",img).toString();}}finally{c.disconnect();}
+   }catch(Exception e){}
+   js("ttRecu("+org.json.JSONObject.quote(url)+","+r+")");}}).start();}
+ static String ttLire(String page){
+  java.util.regex.Matcher bloc=java.util.regex.Pattern.compile("\"stats\":\\{([^{}]*\"playCount\"[^{}]*)\\}").matcher(page);
+  if(!bloc.find())return "null";
+  String[][] champs={{"vues","playCount"},{"likes","diggCount"},{"com","commentCount"},{"part","shareCount"}};
+  StringBuilder r=new StringBuilder("{");
+  for(String[] k:champs){java.util.regex.Matcher m=java.util.regex.Pattern.compile("\""+k[1]+"\":\"?(\\d+)").matcher(bloc.group(1));
+   if(m.find())r.append(r.length()>1?",":"").append("\""+k[0]+"\":"+m.group(1));}
+  return r.append("}").toString();}
  static final String PAROLE="https://huggingface.co/TigreGotico/voiceclonnx-rvc/resolve/main/contentvec_768l12.onnx";
  synchronized File preparer(String id)throws IOException{
   File m=new File(getFilesDir(),id+".onnx"),p=new File(getFilesDir(),id+".pth");

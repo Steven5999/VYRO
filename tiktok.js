@@ -1,47 +1,25 @@
-// « Mes vidéos » : lien TikTok, miniature et stats lues automatiquement sur la page publique
+// « Mes vidéos » : lien TikTok, miniature et stats lues sur TikTok, affichage compact
 const ttValide=u=>/^https:\/\/((www|vm|vt|m)\.)?tiktok\.com\/[^\s"'<>\\]+$/.test(u);
 const ttId=u=>(u.match(/\/video\/(\d+)/)||[])[1];
-const ttMini={};
-const TT_STATS=[["vues","Vues"],["likes","J’aime"]];
+const TT_STATS=[["vues","vues"],["likes","j’aime"],["com","com."],["part","part."]];
 function ttRedessine(){if(S.p=="videos"){const y=scrollY;draw();scrollTo(0,y)}}
-async function ttCharger(u){if(u in ttMini)return;ttMini[u]=null;
-try{const r=await fetch("https://www.tiktok.com/oembed?url="+encodeURIComponent(u));const j=await r.json();ttMini[u]=j.thumbnail_url?{img:j.thumbnail_url,titre:j.title||""}:false}
-catch(e){ttMini[u]=false}
-// pas de redessin pendant une saisie
-if(!["INPUT","TEXTAREA"].includes(document.activeElement.tagName))ttRedessine()}
-function ttLien(i,v){const x=D().hist[i];v=v.trim();if(v&&!ttValide(v))return say("Colle un lien TikTok qui commence par https://");x.tt_url=v;save();say("");ttRedessine()}
-function ttStat(i,k,v){const x=D().hist[i];(x.tt_stats||(x.tt_stats={}))[k]=v;x.tt_le=Date.now();save()}
+function ttLien(i,v){const x=D().hist[i];v=v.trim();if(v&&!ttValide(v))return say("Colle un lien TikTok qui commence par https://");if(v!==x.tt_url){delete x.tt_stats;delete x.tt_img;delete x.tt_le}x.tt_url=v;save();say("");ttRedessine()}
+// stats : relues au plus toutes les 5 minutes, les dernières connues restent affichées
+const ttDemande={},ttEchec={};
+function ttActualiser(u){if(!A||!A.ttStats||Date.now()-(ttDemande[u]||0)<3e5)return;ttDemande[u]=Date.now();A.ttStats(u)}
+function ttRecu(u,s){ttEchec[u]=!s||s.vues===undefined;
+if(s)for(const d of Object.values(S.d))for(const x of d.hist||[])if(x.tt_url===u){if(s.img)x.tt_img=s.img;if(s.vues!==undefined){x.tt_stats=s;x.tt_le=Date.now()}}
+save();if(!["INPUT","TEXTAREA"].includes(document.activeElement.tagName))ttRedessine()}
+const ttNombre=n=>n===undefined||n===""?"–":isNaN(n)?esc(n):new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:1}).format(+n);
 function ttVoir(i){const u=D().hist[i].tt_url;if(A)A.app("",u);else window.open(u,"_blank","noopener")}
-function ttBloc(i){const x=D().hist[i],u=x.tt_url||"";
-let h=`<input type="url" aria-label="Lien TikTok" placeholder="Lien TikTok" value="${esc(u)}" onchange="ttLien(${i},this.value)">`;
-if(!u)return h;ttCharger(u);const m=ttMini[u],id=ttId(u),cadre="display:block;width:160px;aspect-ratio:9/16;margin:12px auto 0;border:0;border-radius:14px;object-fit:cover";
-if(m)h+=`<img src="${esc(m.img)}" alt="Miniature TikTok" style="${cadre}"><p>${esc(m.titre)}</p>`;
-else if(m===false)h+=id?`<iframe src="https://www.tiktok.com/player/v1/${id}" title="Vidéo TikTok" style="${cadre}"></iframe>`:`<p>Miniature indisponible. Essaie avec le lien complet (avec /video/).</p>`;
-const s=x.tt_stats||{},auto=!!(window.Montage&&window.Montage.ttStats);
-if(auto&&!(u in ttLu)){ttLu[u]="attente";window.Montage.ttStats(u)}
-if(s.vues||s.likes)h+=`<p style="font-size:20px;text-align:center">👁 <b>${ttNombre(s.vues)}</b> vues · ❤️ <b>${ttNombre(s.likes)}</b> j’aime</p>`;
-if(x.tt_le&&(s.vues||s.likes))h+=`<p>Stats du ${date(x.tt_le)}</p>`;
-if(auto&&ttLu[u]=="attente")h+=`<p>Lecture des stats…</p>`;
-// saisie à la main seulement si la lecture automatique est impossible
-if(!auto||ttLu[u]=="rate")h+=`<p>Lecture automatique impossible pour l’instant.</p><div class="q">`+TT_STATS.map(([k,n])=>`<label><p>${n}</p><input inputmode="numeric" value="${esc(s[k]||"")}" onchange="ttStat(${i},'${k}',this.value)"></label>`).join("")+`</div>`;
-if(auto)h+=`<button onclick="ttActu(${i})">Actualiser</button>`;
-return h+`<button onclick="ttVoir(${i})">Voir sur TikTok</button>`}
-const ttLu={};
-const ttNombre=v=>v?Number(String(v).replace(/\s/g,"")).toLocaleString("fr-FR"):"–";
-function ttActu(i){const u=D().hist[i].tt_url;ttLu[u]="attente";window.Montage.ttStats(u);ttRedessine()}
-function ttRecu(u,vues,likes){ttLu[u]=vues<0?"rate":"ok";
-if(vues>=0){for(const d of Object.values(S.d))for(const x of d.hist||[])if(x.tt_url==u){x.tt_stats={vues:String(vues),likes:String(likes)};x.tt_le=Date.now()}save()}
-if(!["INPUT","TEXTAREA"].includes(document.activeElement.tagName))ttRedessine()}
-const ttPage=pageVideos;
-pageVideos=()=>ttPage().replace(/<button onclick="ouvrir\((\d+)\)">/g,(b,i)=>ttBloc(+i)+b);
-
-// Fiches repliables : repliée, une fiche ne garde que son titre et sa date
-function ttPlier(i){const x=D().hist[i];x.plie=!x.plie;save();ttRedessine()}
-function ttToutPlier(v){for(const x of D().hist||[])x.plie=v;save();ttRedessine()}
-const ttEntiere=pageVideos;
-pageVideos=()=>{const z=document.createElement("template");z.innerHTML=ttEntiere();const h=D().hist||[];
-z.content.querySelectorAll(".card").forEach((c,i)=>{const plie=h[i].plie;if(plie)[...c.children].slice(2).forEach(e=>e.remove());
-c.insertAdjacentHTML("beforeend",`<button onclick="ttPlier(${i})">${plie?"▼ Agrandir":"▲ Réduire"}</button>`)});
-const tous=h.length&&h.every(x=>x.plie);
-if(h.length>1)z.content.querySelector("h1").insertAdjacentHTML("afterend",`<button class="g" onclick="ttToutPlier(${!tous})">${tous?"Tout agrandir":"Tout réduire"}</button>`);
-return z.innerHTML};
+// une ligne par vidéo : miniature, titre, stats ; les actions sont repliées dans « Options »
+const ttOuvertes=new Set();
+function ttCarte(x,i){const e=x.etat||{},u=x.tt_url||"",s=x.tt_stats||{},cle=S.u+"/"+x.at;if(u)ttActualiser(u);
+const cadre="flex:none;width:54px;height:96px;border-radius:10px;background:#dbe3ff;object-fit:cover";
+const image=x.tt_img?`<img src="${esc(x.tt_img)}" alt="Miniature TikTok" referrerpolicy="no-referrer" onclick="ttVoir(${i})" style="${cadre}">`:`<div style="${cadre}"></div>`;
+const stats=u?`<p style="font-size:13px"><b>`+TT_STATS.map(([k,n])=>ttNombre(s[k])+" "+n).join(" · ")+`</b></p>`+(ttEchec[u]?`<p style="font-size:12px">Stats indisponibles pour le moment.</p>`:""):"";
+const bouton=(n,f)=>`<button onclick="${f}">${n}</button>`;
+return`<div class="card" style="padding:10px 12px;border-radius:18px"><div style="display:flex;gap:12px;align-items:center">${image}<div style="flex:1;min-width:0"><b style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3">${esc(x.t)}</b><p style="font-size:12px">${date(x.at)} · étape ${e.ed?"Édition":NOMS[e.n||0]}</p>${stats}</div></div>
+<details ${ttOuvertes.has(cle)?"open":""} ontoggle="this.open?ttOuvertes.add('${cle}'):ttOuvertes.delete('${cle}')"><summary style="padding-top:8px;cursor:pointer;font-weight:800">Options</summary>${x.titre?`<p style="white-space:pre-line">${esc(x.titre)}</p>`:""}<input type="url" aria-label="Lien TikTok" placeholder="Lien TikTok" value="${esc(u)}" onchange="ttLien(${i},this.value)">${u?bouton("Voir sur TikTok",`ttVoir(${i})`):""}${bouton("Ouvrir",`ouvrir(${i})`)}${bouton("Écrire la suite",`suite(${i})`)}${bouton("Supprimer",`supprimer(${i})`)}</details></div>`}
+pageVideos=()=>`<h1 style="font-size:30px">Mes <b>vidéos</b></h1>`+((D().hist||[]).map(ttCarte).join("")||`<p>Tes épisodes apparaîtront ici automatiquement.</p>`);
+if(S.p=="videos")draw();
