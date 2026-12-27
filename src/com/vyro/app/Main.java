@@ -10,7 +10,16 @@ public class Main extends Activity {
    if(choix!=null)choix.onReceiveValue(null);choix=cb;
    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true),2);return true;}});
   try{w.loadDataWithBaseURL("file:///android_asset/",new String(read(getAssets().open("index.html")),"UTF-8"),"text/html","UTF-8",null);}catch(IOException e){}
-  setContentView(w);}
+  setContentView(w);
+  if((getIntent().getFlags()&Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)==0)publier(getIntent());}
+ /** Notification touchée : copie la légende et les hashtags puis ouvre TikTok. */
+ boolean publier(Intent i){
+  if(!"publier".equals(i.getAction()))return false;
+  String l=i.getStringExtra("legende");if(l!=null&&l.length()>0){copy(l);android.widget.Toast.makeText(this,"Légende copiée",1).show();}
+  Intent t=getPackageManager().getLaunchIntentForPackage("com.zhiliaoapp.musically");
+  if(t==null)t=getPackageManager().getLaunchIntentForPackage("com.ss.android.ugc.trill");
+  if(t!=null)startActivity(t);
+  i.setAction(null);return true;}
  void js(final String s){runOnUiThread(new Runnable(){public void run(){w.evaluateJavascript(s,null);}});}
  String base()throws IOException{return "https://github.com/Steven5999/VYRO/releases/download/apk-"+new String(read(getAssets().open("branch.txt")),"UTF-8").trim()+"/";}
  @JavascriptInterface public void chercher(){new Thread(new Runnable(){public void run(){try{
@@ -29,6 +38,7 @@ public class Main extends Activity {
   s.commit(android.app.PendingIntent.getActivity(this,id,new Intent(this,Main.class).setAction("maj"),flags).getIntentSender());
  }catch(Exception e){js("etatMaj('Téléchargement impossible. Réessaie.')");}}
  protected void onNewIntent(Intent i){super.onNewIntent(i);
+  if(publier(i))return;
   if(Intent.ACTION_SEND.equals(i.getAction())){String t=i.getStringExtra(Intent.EXTRA_TEXT);if(t!=null)js("recu("+org.json.JSONObject.quote(t)+")");return;}
   if(!"maj".equals(i.getAction()))return;
   int s=i.getIntExtra("android.content.pm.extra.STATUS",0);
@@ -55,6 +65,7 @@ public class Main extends Activity {
     try{if(c.getResponseCode()==200){String img=new org.json.JSONObject(new String(read(c.getInputStream()),"UTF-8")).optString("thumbnail_url");
      if(img.startsWith("https://"))r=(r.equals("null")?new org.json.JSONObject():new org.json.JSONObject(r)).put("img",img).toString();}}finally{c.disconnect();}
    }catch(Exception e){}
+   try{if(adresse.contains("/video/")||adresse.contains("/photo/"))r=(r.equals("null")?new org.json.JSONObject():new org.json.JSONObject(r)).put("adresse",adresse).toString();}catch(Exception e){}
    try{if(secours.length()>0&&(r.equals("null")||!new org.json.JSONObject(r).has("img")))r=(r.equals("null")?new org.json.JSONObject():new org.json.JSONObject(r)).put("img",secours).toString();}catch(Exception e){}
    js("ttRecu("+org.json.JSONObject.quote(url)+","+r+")");}}).start();}
  static String ttCouverture(String page){

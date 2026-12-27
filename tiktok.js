@@ -28,7 +28,7 @@ function ttPrevoir(i){const x=D().hist[i];if(!A||!A.choisirDate)return say("Mets
 function ttDate(cle,t){const[u,at]=cle.split("/"),x=((S.d[u]||{}).hist||[]).find(x=>String(x.at)===at);if(!x)return;
 if(t<=Date.now())return say("Choisis une heure à venir.");x.prevu=t;x.maj=Date.now();save();ttRappels();ttRedessine();say("Publication prévue : "+ttQuand(t)+".")}
 let ttListe="";
-function ttRappels(){if(!A||!A.rappels)return;const l=[];for(const[u,d]of Object.entries(S.d))for(const x of d.hist||[])if(x.prevu>Date.now())l.push({cle:u+"/"+x.at,titre:x.t||"Ta vidéo",t:x.prevu});
+function ttRappels(){if(!A||!A.rappels)return;const l=[];for(const[u,d]of Object.entries(S.d))for(const x of d.hist||[])if(x.prevu>Date.now())l.push({cle:u+"/"+x.at,titre:x.t||"Ta vidéo",legende:x.titre||x.t||"",t:x.prevu});
 const s=JSON.stringify(l);if(s!==ttListe){ttListe=s;A.rappels(s)}}
 function ttAnnuler(i){delete D().hist[i].prevu;save();ttRappels();ttRedessine();say("Date retirée.")}
 // reprend aussi les dates reçues de l'autre téléphone ou les vidéos supprimées
