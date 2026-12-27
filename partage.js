@@ -1,11 +1,11 @@
-// Partage automatique entre téléphones : un gist GitHub secret, un fichier par téléphone (donc aucun conflit).
+// Partage automatique entre téléphones : un dossier Google Drive (via drive.gs), un fichier par téléphone (donc aucun conflit).
 // Partent : épisodes (titres, scripts, liens, stats, dates), personnages, noms des voix et objectif.
 // Restent sur le téléphone : vidéos, sons, fichiers .pth et clés d'API.
 const PT=(()=>{try{return JSON.parse(localStorage.vyroPartage)}catch(e){return{}}})();delete PT.autres;
 const ptGarder=()=>{try{localStorage.vyroPartage=JSON.stringify(PT)}catch(e){}};
 let ptEtat="",ptOccupe=false;
-async function ptApi(chemin,corps,methode){const r=await fetch("https://api.github.com"+chemin,{method:methode||"GET",cache:"no-store",headers:{Authorization:"Bearer "+PT.cle,Accept:"application/vnd.github+json"},body:corps&&JSON.stringify(corps)});
-if(!r.ok)throw new Error(r.status);return r.json()}
+async function ptApi(contenu){const r=await fetch(PT.url,{method:"POST",cache:"no-store",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({moi:PT.moi,contenu})});
+if(!r.ok)throw new Error(r.status);const j=await r.json();if(!j.vyro)throw new Error("lien");return j.fichiers}
 const CREATEURS=["Steven","Ayron"],CHAMPS_EP=["id","at","t","s","titre","etat","tt_url","tt_stats","tt_jours","tt_le","tt_img","prevu","maj"];
 // les suppressions sont notées pour se propager à l'autre téléphone
 const suppr=()=>S.suppr||(S.suppr={});
@@ -30,16 +30,14 @@ const v=S.mesVoix||(S.mesVoix=[]);
 for(const q of p.voix||[])if(!suppr()["v:"+q.id]&&!v.some(x=>x.id===q.id)){v.push({...q,pth:""});note()}
 if(p.objectifLe>(S.objectifLe||0)){S.objectif=p.objectif;S.objectifLe=p.objectifLe;note()}
 return change}
-async function ptGist(){if(PT.gist)return PT.gist;const l=(await ptApi("/gists?per_page=100")).filter(g=>g.description=="VYRO partage").sort((a,b)=>a.created_at<b.created_at?-1:1);
-PT.gist=l.length?l[0].id:(await ptApi("/gists",{description:"VYRO partage",public:false,files:{"LISEZMOI.txt":{content:"Partage VYRO entre téléphones."}}},"POST")).id;ptGarder();return PT.gist}
-async function ptSynchro(){if(!PT.cle||ptOccupe||document.hidden)return;ptOccupe=true;
-try{const id=await ptGist(),moi=PT.moi+".json",g=await ptApi("/gists/"+id);let change=false;
-for(const[nom,f]of Object.entries(g.files)){if(nom==moi||!nom.endsWith(".json"))continue;const texte=f.truncated?await(await fetch(f.raw_url,{cache:"no-store"})).text():f.content;try{if(ptFusion(JSON.parse(texte)))change=true}catch(e){}}
+async function ptSynchro(){if(!PT.url||ptOccupe||document.hidden)return;ptOccupe=true;
+try{const moi=PT.moi+".json",fichiers=await ptApi();let change=false;
+for(const[nom,texte]of Object.entries(fichiers)){if(nom==moi||!nom.endsWith(".json"))continue;try{if(ptFusion(JSON.parse(texte)))change=true}catch(e){}}
 // on envoie après avoir reçu, pour que ce fichier contienne déjà tout
-const envoi=JSON.stringify(ptPaquet()),ancien=g.files[moi];if(!ancien||ancien.truncated||ancien.content!==envoi)await ptApi("/gists/"+id,{files:{[moi]:{content:envoi}}},"PATCH");
+const envoi=JSON.stringify(ptPaquet());if(fichiers[moi]!==envoi)await ptApi(envoi);
 const avant=ptEtat;PT.le=Date.now();ptGarder();ptEtat="";save();
 if((change||avant)&&!["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)&&["videos","profil","persos","voix","studio"].includes(S.p)){const y=scrollY;draw();scrollTo(0,y)}}
-catch(e){ptEtat=e.message=="401"?"Clé refusée ou expirée : ajoute une nouvelle clé.":e.message=="403"||e.message=="404"?"La clé n’a pas la case « gist ».":"Pas de connexion, nouvel essai plus tard.";if(e.message=="404"){delete PT.gist;ptGarder()}}
+catch(e){ptEtat="Drive injoignable : vérifie la connexion et le lien (accès « Tout le monde »)."}
 ptOccupe=false}
 
 // noter les changements et suppressions faits sur ce téléphone
@@ -55,10 +53,10 @@ supprimerVoix=i=>{const x=voix()[i];ptSupVoix(i);if(!voix().includes(x)){suppr()
 changerObjectif=v=>{S.objectifLe=Date.now();ptObjectif(v);ptSynchro()};
 
 async function ptActiver(){let c="";try{c=(A?A.paste():await navigator.clipboard.readText()).trim()}catch(e){}
-if(!/^(ghp_|github_pat_)\w+$/.test(c))return say("Copie d’abord ta clé GitHub, puis touche ce bouton.");
-PT.cle=c;delete PT.gist;PT.moi=PT.moi||Date.now().toString(36)+Math.random().toString(36).slice(2,8);ptGarder();if(A)A.copy(" ");ptEtat="Connexion…";draw();ptSynchro()}
-function ptCouper(){if(!confirm("Arrêter le partage sur ce téléphone ?"))return;delete PT.cle;delete PT.gist;delete PT.le;ptEtat="";ptGarder();draw()}
-const ptCarte=()=>`<div class="card"><b>Partage entre téléphones</b>`+(PT.cle?`<p>${ptEtat||(PT.le?"Activé · dernier échange le "+ttQuand(PT.le):"Activé")}</p><p>Les vidéos, les sons et les fichiers .pth restent sur chaque téléphone.</p><button onclick="ptSynchro()">Actualiser maintenant</button><button onclick="ptCouper()">Désactiver</button>`:`<p>Copie la clé GitHub (case « gist » seulement), puis touche le bouton. À faire une fois par téléphone.</p>${lien("Créer la clé","https://github.com/settings/tokens/new?scopes=gist&description=VYRO")}<button onclick="ptActiver()">Coller la clé et activer</button>`)+`</div>`;
+if(!/^https:\/\/script\.google\.com\/[\w\/.-]+\/exec$/.test(c))return say("Copie d’abord le lien du script (il finit par /exec), puis touche ce bouton.");
+PT.url=c;delete PT.cle;delete PT.gist;delete PT.le;PT.moi=PT.moi||Date.now().toString(36)+Math.random().toString(36).slice(2,8);ptGarder();if(A)A.copy(" ");ptEtat="Connexion…";draw();ptSynchro()}
+function ptCouper(){if(!confirm("Arrêter le partage sur ce téléphone ?"))return;delete PT.url;delete PT.le;ptEtat="";ptGarder();draw()}
+const ptCarte=()=>`<div class="card"><b>Partage via Google Drive</b>`+(PT.url?`<p>${ptEtat||(PT.le?"Activé · dernier échange le "+ttQuand(PT.le):"Activé")}</p><p>Les vidéos, les sons et les fichiers .pth restent sur chaque téléphone.</p><button onclick="ptSynchro()">Actualiser maintenant</button><button onclick="ptCouper()">Désactiver</button>`:`<p>Copie le lien du script Drive (il finit par /exec), puis touche le bouton. Le même lien sur les deux téléphones.</p>${lien("Voir le script à installer","https://github.com/Steven5999/VYRO/blob/main/drive.gs")}<button onclick="ptActiver()">Coller le lien et activer</button>`)+`</div>`;
 const ptDraw=draw;
 draw=function(){ptDraw();if(S.p=="profil")$("#v").insertAdjacentHTML("beforeend",ptCarte())};
 
