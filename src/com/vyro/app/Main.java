@@ -92,6 +92,11 @@ public class Main extends Activity {
     js("ttDate("+org.json.JSONObject.quote(cle)+","+c.getTimeInMillis()+")");
    }},c.get(java.util.Calendar.HOUR_OF_DAY),c.get(java.util.Calendar.MINUTE),true).show();
   }},c.get(java.util.Calendar.YEAR),c.get(java.util.Calendar.MONTH),c.get(java.util.Calendar.DAY_OF_MONTH)).show();}});}
+ boolean notifDemandee;
+ @JavascriptInterface public void caps(String liste){
+  if(!notifDemandee&&!"[]".equals(liste)&&android.os.Build.VERSION.SDK_INT>=33){notifDemandee=true;runOnUiThread(new Runnable(){public void run(){
+   if(checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},20);}});}
+  Cap.suivre(getApplicationContext(),liste);}
  @JavascriptInterface public void rappels(String liste){Rappel.programmer(getApplicationContext(),liste);}
  static final String PAROLE="https://huggingface.co/TigreGotico/voiceclonnx-rvc/resolve/main/contentvec_768l12.onnx";
  synchronized File preparer(String id)throws IOException{
