@@ -106,6 +106,9 @@ public class Main extends Activity {
    s.setClipData(ClipData.newRawUri("vyro",md));startActivity(s);return;}catch(Exception e){}
   try{startActivity(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t).setPackage("com.openai.chatgpt"));}
   catch(Exception e){app("","https://chatgpt.com");}}
+ @JavascriptInterface public void chatgptTexte(String t){copy(t);
+  try{startActivity(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t).setPackage("com.openai.chatgpt"));}
+  catch(Exception e){app("","https://chatgpt.com");}}
  @JavascriptInterface public String apis(){return Api.publique(this);}
  @JavascriptInterface public boolean ajouterApi(String nom,String url,String modele,String cle){return Api.ajouter(this,nom,url,modele,cle);}
  @JavascriptInterface public void changerApi(int i,boolean monter){Api.changer(this,i,monter);}

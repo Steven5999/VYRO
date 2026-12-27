@@ -10,16 +10,20 @@ if(S.p=="sp")v.querySelector("h1").innerHTML="Les <b>Simpson</b>"}
 else if(S.p=="studio"){const h=v.querySelector(".hero");if(h)h.insertAdjacentHTML("beforeend",'<img src="south.jpg" alt="" onerror="this.remove()" style="position:absolute;right:12px;bottom:12px;width:45%;border-radius:18px">')}};
 draw();
 
-// Titre et hashtags de l'épisode, après « J’ai ma vidéo »
-const recu0=recu,apiRecu0=apiRecu,demanderGpt0=demanderGpt,fini0=fini,draw1=draw;
-const consigneTitre=()=>"La vidéo de l’épisode est terminée. Écris en français un titre d’épisode court et accrocheur, sans dévoiler la chute, puis une ligne de hashtags : #dansmaville #animation"+(ayron()?"":" #southpark")+" et 3 à 5 hashtags liés au sujet. Réponds uniquement avec le titre puis les hashtags.\n\n"+((D().script||D().idee||"").trim());
-function titrer(appli){const d=D();d.tt=1;d.titre="";save();draw();if(!A)return copy(consigneTitre());if(!appli&&A.apis&&JSON.parse(A.apis()).length){say("Écriture du titre…");return A.generer(consigneTitre(),S.u)}A.chatgpt(consigneTitre())}
-function poserTitre(d,t){d.titre=t.trim();d.tt=0;save()}
-recu=t=>{if(!S.u)S.u="Steven";const d=D();if(d.n!=3||!d.tt||!t.trim())return recu0(t);poserTitre(d,t);go("sp");say("Titre reçu.")};
-apiRecu=(t,u)=>{const d=S.d[u];if(!d||d.n!=3||!d.tt)return apiRecu0(t,u);poserTitre(d,t);if(u==S.u)draw();say("Titre prêt.")};
-demanderGpt=()=>{D().tt=0;demanderGpt0()};
-fini=()=>{const d=D();d.tt=0;d.titre="";fini0()};
-draw=function(){draw1();if(S.p!="sp")return;const v=$("#v"),d=D();
-if(d.n==2){const b=[...v.querySelectorAll("button")].find(x=>x.textContent=="J’ai ma vidéo");if(b)b.onclick=()=>{D().n=3;go("sp");titrer()}}
-if(d.n==3)v.insertAdjacentHTML("beforeend",(d.titre?'<div class="card"><p style="white-space:pre-line">'+esc(d.titre)+'</p></div><button onclick="copy(D().titre)">Copier le titre et les hashtags</button>':"")+'<button class="g" onclick="titrer()">'+(d.titre?"Refaire le titre":"Créer le titre et les hashtags")+'</button><button class="g" onclick="titrer(true)">Passer par l’application ChatGPT</button>')};
+// Titre et hashtags de l'épisode, via l'application ChatGPT
+const recu0=recu,fini0=fini,draw1=draw;
+const consigneTitre=s=>"La vidéo de l’épisode est terminée. Écris en français un titre d’épisode court et accrocheur, sans dévoiler la chute, puis une ligne de hashtags : #dansmaville #animation"+(ayron()?"":" #southpark")+" et 3 à 5 hashtags liés au sujet. Réponds uniquement avec le titre puis les hashtags.\n\nScript de l’épisode :\n"+(s||"").trim();
+const cible=(d,k)=>k=="ep"?d:(d.hist||[]).find(x=>x.at===k);
+function titrer(k){const d=D(),c=cible(d,k);if(!c)return;d.tt=k;save();const t=consigneTitre(k=="ep"?d.script||d.idee:c.s);if(!A)return copy(t);if(A.chatgptTexte)A.chatgptTexte(t);else A.chatgpt(t)}
+function poserTitre(k,t){const d=D(),c=cible(d,k);if(!c||!t.trim())return say("Rien à coller. Copie d’abord le titre.");c.titre=t.trim();d.tt=0;save();go(k=="ep"?"sp":"videos");say("Titre enregistré.")}
+async function collerTitre(k){let t="";try{t=A?A.paste():await navigator.clipboard.readText()}catch(e){}$("#u").innerHTML="";poserTitre(k,t||"")}
+recu=t=>{if(!S.u)S.u="Steven";const d=D();if(d.tt&&cible(d,d.tt)&&/#dansmaville/i.test(t))return poserTitre(d.tt,t);recu0(t)};
+fini=()=>{const d=D(),titre=d.titre,script=d.script;d.titre="";d.tt=0;fini0();if(titre&&script){d.hist[0].titre=titre;save()}};
+function menuVideo(i){const x=D().hist[i],bouton=(n,f,g)=>`<button${g?' class="g"':""} onclick="${f}">${n}</button>`,fermer="$('#u').innerHTML=''";
+$("#u").innerHTML=`<div class="card" role="dialog" aria-modal="true" style="margin:0 0 18px"><b>${esc(x.t)}</b>${x.titre?`<p style="white-space:pre-line">${esc(x.titre)}</p>`:""}`+bouton("Copier le script",`copy(D().hist[${i}].s);${fermer}`)+(x.titre?bouton("Copier le titre et les hashtags",`copy(D().hist[${i}].titre);${fermer}`):"")+bouton("Demander le titre à ChatGPT",`${fermer};titrer(${x.at})`)+bouton("Coller le titre",`collerTitre(${x.at})`,1)+bouton("Fermer",fermer,1)+`</div>`;scrollTo(0,0)}
+draw=function(){draw1();const v=$("#v"),d=S.u?D():{};
+if(S.p=="videos")v.querySelectorAll("button.card").forEach((b,i)=>{b.onclick=()=>menuVideo(i);const p=b.querySelector("p");p.textContent=p.textContent.replace("toucher pour copier le script","toucher pour les options")});
+if(S.p!="sp")return;
+if(d.n==2){const b=[...v.querySelectorAll("button")].find(x=>x.textContent=="J’ai ma vidéo");if(b)b.onclick=()=>{D().n=3;go("sp");titrer("ep")}}
+if(d.n==3)v.insertAdjacentHTML("beforeend",(d.titre?'<div class="card"><p style="white-space:pre-line">'+esc(d.titre)+'</p></div><button onclick="copy(D().titre)">Copier le titre et les hashtags</button>':"")+'<button class="g" onclick="titrer(\'ep\')">Demander le titre à ChatGPT</button><button class="g" onclick="collerTitre(\'ep\')">Coller le titre</button>')};
 draw();
