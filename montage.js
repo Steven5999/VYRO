@@ -57,10 +57,11 @@ return`<button class="g" onclick="$('#fv').click()">${film?"Changer de vidéo":"
 function montageFini(ok,m){exporte=false;say(ok?"Vidéo enregistrée. Tu peux la publier.":m||"Enregistrement impossible.")}
 async function exporter(){const M=window.Montage;if(!M)return say("L’enregistrement marche dans l’APK.");if(!film)return say("Ajoute d’abord ta vidéo.");if(exporte)return say("Enregistrement déjà en cours.");
 const v=$("#film"),T=v&&v.duration;if(!T||!isFinite(T))return say("Attends le chargement de la vidéo.");v.pause();exporte=true;say("Mélange du son…");
-try{const o=new OfflineAudioContext(2,Math.ceil(T*HZ),HZ);let voix=null;
+try{const o=new OfflineAudioContext(2,Math.ceil((T+rallonge())*HZ),HZ);let voix=null;
 try{voix=await ctx().decodeAudioData(await film.arrayBuffer())}catch(e){if(!confirm("Le son de la vidéo est illisible ou absent. Enregistrer avec la musique seule ?")){exporte=false;return say("")}}
 const pose=(b,boucle)=>{const s=o.createBufferSource(),g=o.createGain();s.buffer=b;s.loop=boucle;s.connect(g);g.connect(o.destination);s.start(0);return g.gain};
-if(voix)pose(voix,false).value=reg().voix/100;const mus=await son_(reg().id);if(mus)programme(pose(mus,true),0,T,0);
+if(voix)pose(voix,false).value=reg().voix/100;const mus=await son_(reg().id);if(mus)programme(pose(mus,true),0,T+rallonge(),0);
+if(rallonge()){const s=o.createBufferSource();s.buffer=jingle(o);s.connect(o.destination);s.start(T)}
 const m=await o.startRendering(),g=m.getChannelData(0),d=m.getChannelData(1),p=new Int16Array(m.length*2);
 for(let i=0;i<m.length;i++){p[2*i]=Math.max(-1,Math.min(1,g[i]))*32767;p[2*i+1]=Math.max(-1,Math.min(1,d[i]))*32767}
 const u=new Uint8Array(p.buffer);M.debut();

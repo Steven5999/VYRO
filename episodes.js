@@ -31,7 +31,7 @@ if(S.u+"/"+d.id!=cle)charger(S.u+"/"+d.id);go("sp")}
 async function supprimer(i){const d=D(),x=d.hist[i];if(!confirm("Supprimer « "+x.t+" » ? C’est définitif."))return;const id=x.id;
 d.hist.splice(i,1);if(id&&d.id==id)vierge();save();draw();say("Épisode supprimé.");if(id)try{await media("readwrite",s=>s.delete(S.u+"/"+id))}catch(e){}}
 const NOMS=["Script","Voix","Vidéo","TikTok"];
-const pageVideos=()=>`<h1>Mes <b>vidéos</b></h1>`+((D().hist||[]).map((x,i)=>{const e=x.etat||{};return`<div class="card"><b>${esc(x.t)}</b><p>${date(x.at)} · étape ${e.ed?"Édition":NOMS[e.n||0]}</p>${x.titre?`<p style="white-space:pre-line">${esc(x.titre)}</p>`:""}<button onclick="ouvrir(${i})">Ouvrir</button><button onclick="supprimer(${i})">Supprimer</button></div>`}).join("")||`<p>Tes épisodes apparaîtront ici automatiquement.</p>`);
+let pageVideos=()=>`<h1>Mes <b>vidéos</b></h1>`+((D().hist||[]).map((x,i)=>{const e=x.etat||{};return`<div class="card"><b>${esc(x.t)}</b><p>${date(x.at)} · étape ${e.ed?"Édition":NOMS[e.n||0]}</p>${x.titre?`<p style="white-space:pre-line">${esc(x.titre)}</p>`:""}<button onclick="ouvrir(${i})">Ouvrir</button><button onclick="supprimer(${i})">Supprimer</button></div>`}).join("")||`<p>Tes épisodes apparaîtront ici automatiquement.</p>`);
 
 const draw3=draw;
 draw=function(){synchro();draw3();if(S.p=="videos")$("#v").innerHTML=pageVideos()};
