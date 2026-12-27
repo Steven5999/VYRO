@@ -20,7 +20,8 @@ public class Rappel extends BroadcastReceiver {
     PendingIntent p=alarme(c,o.getString("cle").hashCode(),o.getString("titre"),o.optString("legende"));
     try{am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,t,p);}
     catch(SecurityException e){am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,t,p);}}
-  }catch(Exception e){}}
+  }catch(Exception e){}
+  Widget.rafraichir(c);}
  public void onReceive(Context c,Intent i){
   if(!"vyro.publier".equals(i.getAction())){programmer(c,garde(c).getString("liste","[]"));return;}
   try{NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -35,6 +36,6 @@ public class Rappel extends BroadcastReceiver {
    b.setSmallIcon(c.getApplicationInfo().icon).setContentTitle("C’est l’heure de publier").setContentText(i.getStringExtra("titre"))
     .setAutoCancel(true).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL)
     .setContentIntent(PendingIntent.getActivity(c,i.getData().hashCode(),ouvrir,PendingIntent.FLAG_UPDATE_CURRENT|0x04000000));
-   n.notify(i.getData().hashCode(),b.build());
+   n.notify(i.getData().hashCode(),b.build());Widget.rafraichir(c);
   }catch(Exception e){}}
 }
