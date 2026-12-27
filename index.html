@@ -104,7 +104,7 @@ function entete(n){const v=new DataView(new ArrayBuffer(44)),s=(o,x)=>[...x].for
 s(0,"RIFF");v.setUint32(4,36+n,true);s(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,"data");v.setUint32(40,n,true);return v.buffer}
 function garder(){const f=new FileReader();f.onload=()=>A.save(f.result.split(",")[1]);f.readAsDataURL(wav)}
 const histoire=()=>{const a=P.indexOf("## MODE SCRIPT"),b=P.indexOf("## MODE VIDÉO");return a<0||b<a?prompt_():"Écris l’histoire.\n\nIdée : "+(D().idee||"invente")+"\n\n"+P.slice(a,b).replace("## MODE SCRIPT","").trim()};
-const consigne=()=>histoire()+(typeof STYLE=="string"?"\n\n"+STYLE:"")+"\n\nPour ce script seulement : une réplique par ligne au format PRÉNOM: texte. La narration est sous le nom NARRATEUR.";
+const consigne=()=>histoire()+(typeof STYLE=="string"&&S.u!="Ayron"?"\n\n"+STYLE:"")+"\n\nPour ce script seulement : une réplique par ligne au format PRÉNOM: texte. La narration est sous le nom NARRATEUR.";
 function saisir(v){D().script=v;D().at=Date.now();wav=null;saveTard();const b=$("#ok");if(b)b.style.display=v.trim()?"block":"none"}
 function demanderGpt(){const t=(D().script||"").trim();if(!/^\**\s*NARRATEUR\s*\**\s*:/im.test(t))D().idee=t;save();gpt()}
 async function coller(){let t="";try{t=A?A.paste():await navigator.clipboard.readText()}catch(e){}if(!t)return say("Rien à coller. Copie d’abord ton texte.");saisir(t);draw()}
@@ -131,7 +131,7 @@ const maVoix=nom=>(S.mesVoix||[]).find(v=>v.id===(D().voix||{})[nom]);
 const voixDe=(nom,r)=>maVoix(nom)?.base??r%8;
 function ecouter(i){if(!A)return say("Les voix gratuites marchent dans l’APK.");const{l,roles}=repliques(),nom=Object.keys(roles)[i],v=maVoix(nom);if(v&&v.pth)return essayer(v,l.filter(x=>x.nom==nom)[0]?.t||"Bonjour.",ton(nom,roles[nom]));A.ecouter(voixDe(nom,roles[nom]),ton(nom,roles[nom]),l.filter(x=>x.nom==nom).map(x=>x.t).join(" … ").slice(0,3900))}
 function reglages(){const{l,roles}=repliques();if(!l.length)return"";
-return Object.keys(roles).map((nom,i)=>l.some(x=>x.nom==nom)?`<div class="card"><b>${esc(nom)}</b><p>Grave ↔ aigu</p><input type="range" min="0.5" max="2" step="0.05" value="${ton(nom,roles[nom])}" aria-label="Hauteur de la voix de ${esc(nom)}" onchange="regler(${i},this.value)"><button class="g" onclick="ecouter(${i})">▶ Écouter ses répliques</button><select aria-label="Voix de ${esc(nom)}" onchange="choisirVoix(${i},this.value)"><option value="">Voix par défaut</option>${(S.mesVoix||[]).map(v=>`<option value="${v.id}"${maVoix(nom)==v?" selected":""}>${esc(v.nom)}</option>`).join("")}</select></div>`:"").join("")+`<button class="g" onclick="go('voix')">Mes voix</button>`}
+return Object.keys(roles).map((nom,i)=>l.some(x=>x.nom==nom)?`<div class="card"><b>${esc(nom)}</b><p>Grave ↔ aigu</p><input type="range" min="0.5" max="2" step="0.05" value="${ton(nom,roles[nom])}" aria-label="Hauteur de la voix de ${esc(nom)}" onchange="regler(${i},this.value)"><button class="g" onclick="ecouter(${i})">▶ Écouter ses répliques</button><button class="g" onclick="couper()">⏹ Couper le son</button><select aria-label="Voix de ${esc(nom)}" onchange="choisirVoix(${i},this.value)"><option value="">Voix par défaut</option>${(S.mesVoix||[]).map(v=>`<option value="${v.id}"${maVoix(nom)==v?" selected":""}>${esc(v.nom)}</option>`).join("")}</select></div>`:"").join("")+`<button class="g" onclick="go('voix')">Mes voix</button>`}
 function gratuit(){if(!A)return say("Les voix gratuites marchent dans l’APK.");const{l,roles}=repliques();
 if(!l.length)return say("Il manque le script.");noms=Object.keys(roles);if(occupe)return;occupe=true;say("Création des voix…");A.voixTel(JSON.stringify(l.map(x=>({r:voixDe(x.nom,x.r),t:x.t,h:ton(x.nom,x.r),...rvc(maVoix(x.nom))}))))}
 function octets(b){const t=atob(b),n=t.length,o=new Uint8Array(n);for(let i=0;i<n;i++)o[i]=t.charCodeAt(i);return o}
@@ -140,7 +140,9 @@ function voixRatees(m){occupe=false;say(m||"Voix impossibles. Installe une voix 
 const rvc=v=>v&&v.pth?{id:v.id,dt:v.dt||0}:{};
 const avance=(t,p)=>say(t+" : "+p+" %");
 function essayer(v,texte,h){if(occupe)return say("Une transformation est déjà en cours.");occupe=true;say("Préparation…");A.essaiVoix(JSON.stringify([{r:v.base,h,t:texte,...rvc(v)}]))}
-function essaiPretVoix(b){occupe=false;say("");new Audio("data:audio/wav;base64,"+b).play()}
+function essaiPretVoix(b){occupe=false;say("");couper();lecture=new Audio("data:audio/wav;base64,"+b);lecture.play()}
+let lecture=null;
+function couper(){if(A&&A.arreter)A.arreter();document.querySelectorAll("audio").forEach(a=>{a.pause();a.currentTime=0});if(lecture){lecture.pause();lecture.currentTime=0}}
 let marques=null,noms=[];
 const STYLE_AYRON="dessin animé en 2D (pas de 3D), extrêmement détaillé, personnages originaux à la peau jaune aux proportions réalistes, cheveux et plis de vêtements dessinés en détail, yeux expressifs avec reflets, riches dégradés de couleur, ombres douces et lumière naturelle, formes organiques et courbes, jamais géométriques, décors peints avec beaucoup de détails au premier plan comme à l’arrière-plan";
 const entrer=u=>{S.u=u;wav=null;go("studio")};
