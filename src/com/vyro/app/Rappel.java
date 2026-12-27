@@ -24,6 +24,11 @@ public class Rappel extends BroadcastReceiver {
   Widget.rafraichir(c);}
  public void onReceive(Context c,Intent i){
   if(!"vyro.publier".equals(i.getAction())){programmer(c,garde(c).getString("liste","[]"));return;}
+  Intent ouvrir=new Intent("publier",i.getData()).setClassName(c,"com.vyro.app.Studio").putExtra("legende",i.getStringExtra("legende"));
+  notifier(c,i.getData().hashCode(),"C’est l’heure de publier",i.getStringExtra("titre"),
+   PendingIntent.getActivity(c,i.getData().hashCode(),ouvrir,PendingIntent.FLAG_UPDATE_CURRENT|0x04000000));
+  Widget.rafraichir(c);}
+ static void notifier(Context c,int id,String entete,String texte,PendingIntent ouvrir){
   try{NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
    Notification.Builder b=new Notification.Builder(c);
    // canal obligatoire depuis Android 8 (absent du SDK de compilation, d'où la réflexion)
@@ -32,10 +37,8 @@ public class Rappel extends BroadcastReceiver {
     Object canal=k.getConstructor(String.class,CharSequence.class,int.class).newInstance(CANAL,"Publications",4);
     NotificationManager.class.getMethod("createNotificationChannel",k).invoke(n,canal);
     Notification.Builder.class.getMethod("setChannelId",String.class).invoke(b,CANAL);}
-   Intent ouvrir=new Intent("publier",i.getData()).setClassName(c,"com.vyro.app.Studio").putExtra("legende",i.getStringExtra("legende"));
-   b.setSmallIcon(c.getApplicationInfo().icon).setContentTitle("C’est l’heure de publier").setContentText(i.getStringExtra("titre"))
-    .setAutoCancel(true).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL)
-    .setContentIntent(PendingIntent.getActivity(c,i.getData().hashCode(),ouvrir,PendingIntent.FLAG_UPDATE_CURRENT|0x04000000));
-   n.notify(i.getData().hashCode(),b.build());Widget.rafraichir(c);
+   b.setSmallIcon(c.getApplicationInfo().icon).setContentTitle(entete).setContentText(texte)
+    .setAutoCancel(true).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL).setContentIntent(ouvrir);
+   n.notify(id,b.build());
   }catch(Exception e){}}
 }
