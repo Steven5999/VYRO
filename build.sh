@@ -7,7 +7,7 @@ cp moteur/moule.bin moteur/moule.txt out/assets/
 # moteur ONNX (bibliothèque officielle de Microsoft)
 ORT=1.22.0
 mkdir -p out/ort
-curl -fsSL -o out/ort.aar https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ORT/onnxruntime-android-$ORT.aar
+curl -fsSL --retry 6 --retry-all-errors --retry-delay 30 -o out/ort.aar https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ORT/onnxruntime-android-$ORT.aar
 unzip -q -o out/ort.aar classes.jar "jni/arm64-v8a/*" "jni/armeabi-v7a/*" -d out/ort
 mkdir -p out/lib && cp -r out/ort/jni/* out/lib/
 sed -i 's/^const histoire=/let histoire=/;s/^const video=/let video=/;s#^</script></body></html>#</script><script src="ayron.js"></script><script src="montage.js"></script></body></html>#' out/assets/index.html
