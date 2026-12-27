@@ -1,7 +1,7 @@
 set -e
 : "${PROMPT:?secret PROMPT manquant}" "${KEY:?cle manquante}"
 mkdir -p out/obj out/assets
-cp index.html ayron.js montage.js ayron.jpg out/assets/
+cp index.html ayron.js montage.js titres.js *.woff2 ayron.jpg out/assets/
 [ -f south.jpg ] && cp south.jpg out/assets/
 cp moteur/moule.bin moteur/moule.txt out/assets/
 # moteur ONNX (bibliothèque officielle de Microsoft)
@@ -10,7 +10,7 @@ mkdir -p out/ort
 curl -fsSL --retry 6 --retry-all-errors --retry-delay 30 -o out/ort.aar https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ORT/onnxruntime-android-$ORT.aar
 unzip -q -o out/ort.aar classes.jar "jni/arm64-v8a/*" "jni/armeabi-v7a/*" -d out/ort
 mkdir -p out/lib && cp -r out/ort/jni/* out/lib/
-sed -i 's/^const histoire=/let histoire=/;s/^const video=/let video=/;s#^</script></body></html>#</script><script src="ayron.js"></script><script src="montage.js"></script></body></html>#' out/assets/index.html
+sed -i 's/^const histoire=/let histoire=/;s/^const video=/let video=/;s#^</script></body></html>#</script><script src="ayron.js"></script><script src="montage.js"></script><script src="titres.js"></script></body></html>#' out/assets/index.html
 python3 -c 'import os,json;open("out/assets/prompt.js","w").write("const P="+json.dumps(os.environ["PROMPT"],ensure_ascii=False)+";const STYLE="+json.dumps(open("style.md",encoding="utf-8").read(),ensure_ascii=False)+";")'
 echo "$BRANCH" > out/assets/branch.txt
 sed "s/versionCode=\"[0-9]*\"/versionCode=\"$CODE\"/" AndroidManifest.xml > out/AndroidManifest.xml

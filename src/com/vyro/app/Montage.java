@@ -5,7 +5,7 @@ import java.io.*;import java.nio.ByteBuffer;import java.util.ArrayList;
 
 /** Garde l'image telle quelle et remplace le son par le mélange (PCM 16 bits, stéréo, 44,1 kHz). */
 class Montage {
- static void creer(Context c,Uri video,File pcm,File sortie)throws Exception{
+ static void creer(Context c,Uri video,File pcm,File sortie,File h264,ArrayList<long[]> images,int largeur,int hauteur)throws Exception{
   // 1. son en AAC
   MediaFormat f=MediaFormat.createAudioFormat("audio/mp4a-latm",44100,2);
   f.setInteger(MediaFormat.KEY_AAC_PROFILE,MediaCodecInfo.CodecProfileLevel.AACObjectLC);
@@ -30,6 +30,7 @@ class Montage {
      if((info.flags&MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0)break;}
    }
   }finally{enc.release();}
+  if(h264!=null){refaite(h264,images,largeur,hauteur,aac,sons,temps,sortie);return;}
   // 2. image copiée sans réencodage
   MediaExtractor x=new MediaExtractor();MediaMuxer m=null;
   try{
@@ -51,5 +52,32 @@ class Montage {
    for(;j<sons.size();j++){s.set(0,sons.get(j).length,temps.get(j),MediaCodec.BUFFER_FLAG_KEY_FRAME);m.writeSampleData(pa,ByteBuffer.wrap(sons.get(j)),s);}
    m.stop();
   }finally{x.release();if(m!=null)m.release();}
+ }
+ /** Image avec sous-titres, encodée par la page (H.264 Annex-B). */
+ static void refaite(File h264,ArrayList<long[]> images,int l,int h,MediaFormat aac,ArrayList<byte[]> sons,ArrayList<Long> temps,File sortie)throws Exception{
+  if(aac==null)throw new IOException("son manquant");
+  MediaMuxer m=new MediaMuxer(sortie.getPath(),MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+  try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(h264)))){
+   int pv=-1,pa=-1,j=0;MediaCodec.BufferInfo v=new MediaCodec.BufferInfo(),s=new MediaCodec.BufferInfo();
+   for(long[] im:images){
+    byte[] d=new byte[(int)im[0]];in.readFully(d);
+    if(pv<0){MediaFormat f=MediaFormat.createVideoFormat("video/avc",l,h);
+     byte[] sps=nal(d,7),pps=nal(d,8);if(sps==null||pps==null)throw new IOException("en-tête manquant");
+     f.setByteBuffer("csd-0",ByteBuffer.wrap(sps));f.setByteBuffer("csd-1",ByteBuffer.wrap(pps));
+     pv=m.addTrack(f);pa=m.addTrack(aac);m.start();}
+    while(j<sons.size()&&temps.get(j)<=im[1]){s.set(0,sons.get(j).length,temps.get(j),MediaCodec.BUFFER_FLAG_KEY_FRAME);m.writeSampleData(pa,ByteBuffer.wrap(sons.get(j)),s);j++;}
+    v.set(0,d.length,im[1],im[2]==1?MediaCodec.BUFFER_FLAG_KEY_FRAME:0);m.writeSampleData(pv,ByteBuffer.wrap(d),v);}
+   for(;j<sons.size();j++){s.set(0,sons.get(j).length,temps.get(j),MediaCodec.BUFFER_FLAG_KEY_FRAME);m.writeSampleData(pa,ByteBuffer.wrap(sons.get(j)),s);}
+   m.stop();
+  }finally{m.release();}
+ }
+ /** Le premier bloc NAL du type demandé, avec son préfixe 00 00 00 01. */
+ static byte[] nal(byte[] d,int type){
+  for(int i=0;i+3<d.length;i++){
+   if(d[i]!=0||d[i+1]!=0||d[i+2]!=1||(d[i+3]&31)!=type)continue;
+   int f=i+3;while(f+2<d.length&&!(d[f]==0&&d[f+1]==0&&(d[f+2]==1||d[f+2]==0)))f++;
+   if(f+2>=d.length)f=d.length;
+   byte[] r=new byte[f-i-3+4];r[3]=1;System.arraycopy(d,i+3,r,4,f-i-3);return r;}
+  return null;
  }
 }

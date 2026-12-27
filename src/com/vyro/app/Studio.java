@@ -1,10 +1,12 @@
 package com.vyro.app;
 import android.content.Intent;import android.net.Uri;import android.os.Bundle;import android.webkit.*;
-import java.io.*;
+import java.io.*;import java.util.ArrayList;
 
 /** Main, plus le choix d'une vidéo et l'enregistrement du montage. */
 public class Studio extends Main {
  Uri video;OutputStream pcm;
+ OutputStream img;int largeur,hauteur;ArrayList<long[]> images=new ArrayList<long[]>();
+ File h264(){return new File(getCacheDir(),"images.h264");}
  File pcm(){return new File(getCacheDir(),"mix.pcm");}
  public void onCreate(Bundle b){
   super.onCreate(b);
@@ -19,6 +21,9 @@ public class Studio extends Main {
   try{w.loadDataWithBaseURL("file:///android_asset/",new String(read(getAssets().open("index.html")),"UTF-8"),"text/html","UTF-8",null);}catch(IOException e){}
  }
  class Pont {
+  @JavascriptInterface public void sansImages(){try{if(img!=null)img.close();}catch(IOException e){}img=null;images.clear();h264().delete();}
+  @JavascriptInterface public void debutImages(int l,int h){sansImages();largeur=l;hauteur=h;try{img=new FileOutputStream(h264());}catch(IOException e){}}
+  @JavascriptInterface public void image(String b,double t,boolean cle){try{if(img==null)return;byte[] d=android.util.Base64.decode(b,0);img.write(d);images.add(new long[]{d.length,(long)t,cle?1:0});}catch(IOException e){img=null;images.clear();}}
   @JavascriptInterface public void debut(){try{if(pcm!=null)pcm.close();pcm=new FileOutputStream(pcm());}catch(IOException e){pcm=null;}}
   @JavascriptInterface public void bloc(String b){try{if(pcm!=null)pcm.write(android.util.Base64.decode(b,0));}catch(IOException e){pcm=null;}}
   @JavascriptInterface public void exporter(){
@@ -33,16 +38,17 @@ public class Studio extends Main {
   super.onActivityResult(q,r,i);
  }
  void monter(final Uri sortie){
+  try{if(img!=null)img.close();}catch(IOException e){}
   ecran(true);js("say('Enregistrement de la vidéo…')");
   new Thread(new Runnable(){public void run(){
    File tmp=new File(getCacheDir(),"montage.mp4");
    try{
-    Montage.creer(Studio.this,video,pcm(),tmp);
+    Montage.creer(Studio.this,video,pcm(),tmp,images.isEmpty()?null:h264(),images,largeur,hauteur);
     try(InputStream in=new FileInputStream(tmp);OutputStream o=getContentResolver().openOutputStream(sortie,"w")){
      byte[] b=new byte[65536];int n;while((n=in.read(b))>0)o.write(b,0,n);}
     js("montageFini(true,'')");
    }catch(Throwable e){js("montageFini(false,'Cette vidéo ne peut pas être montée. Essaie un fichier MP4.')");}
-   finally{tmp.delete();pcm().delete();ecran(false);}
+   finally{tmp.delete();pcm().delete();h264().delete();ecran(false);}
   }}).start();
  }
 }
