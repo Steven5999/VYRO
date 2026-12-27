@@ -20,7 +20,7 @@ const histoireDecor=histoire,videoDecor=video;
 histoire=()=>histoireDecor()+(decor()?"\n\nDécor principal de la scène : "+texteDecor():"")+(D().choix?CHOIX:"");
 video=()=>videoDecor()+(decor()?"\n\n## Décor\nGarde ce décor cohérent d’un plan à l’autre. "+texteDecor():"");
 const viergeDecor=vierge;
-vierge=()=>{viergeDecor();D().lieu="";D().choix=false};
+vierge=()=>{viergeDecor();D().partie=0;D().lieu="";D().choix=false};
 function carteDecor(){const d=D(),perso=lieux().some(l=>l.nom===d.lieu);
 return`<div class="card"><select aria-label="Décor" onchange="D().lieu=this.value;save();draw()"><option value="">Décor libre</option>${tousDecors().map(([n])=>`<option${n===d.lieu?" selected":""}>${esc(n)}</option>`).join("")}</select>${decor()?`<p>${esc(decor()[1])}</p>`:""}${perso?`<button onclick="retirerDecor()">Retirer ce décor</button>`:""}
 <details><summary>Nouveau décor</summary><input id="dn" aria-label="Nom du décor" placeholder="Nom"><input id="dd" aria-label="Description du décor" placeholder="Description"><button onclick="ajouterDecor()">Enregistrer le décor</button></details>
