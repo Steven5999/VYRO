@@ -89,12 +89,38 @@ public class Main extends Activity {
   try{OutputStream o=getContentResolver().openOutputStream(i.getData());o.write(son);o.close();}
   catch(IOException e){android.widget.Toast.makeText(this,"Enregistrement impossible",1).show();return;}
   if(texte.length()==0){android.widget.Toast.makeText(this,"Piste enregistrée",0).show();return;}
-  Intent s=new Intent(Intent.ACTION_SEND).setType("audio/wav").putExtra(Intent.EXTRA_STREAM,i.getData()).putExtra(Intent.EXTRA_TEXT,texte).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-  s.setClipData(ClipData.newRawUri("audio",i.getData()));
+ envoyerClaude(i.getData());}
+ /** Audio + consignes en .md ; si Claude ne prend pas les deux fichiers, audio + texte comme avant. */
+ void envoyerClaude(Uri audio){
+  try{Uri md=Fichier.ecrire(this,"vyro-video.md",texte);
+   java.util.ArrayList<Uri> f=new java.util.ArrayList<Uri>();f.add(audio);f.add(md);
+   Intent s=new Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM,f).putExtra(Intent.EXTRA_TEXT,"Suis les instructions du fichier .md joint.").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).setPackage("com.anthropic.claude");
+   ClipData c=ClipData.newRawUri("vyro",audio);c.addItem(new ClipData.Item(md));s.setClipData(c);
+   startActivity(s);return;}catch(Exception e){}
+  Intent s=new Intent(Intent.ACTION_SEND).setType("audio/wav").putExtra(Intent.EXTRA_STREAM,audio).putExtra(Intent.EXTRA_TEXT,texte).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+  s.setClipData(ClipData.newRawUri("audio",audio));
   try{startActivity(new Intent(s).setPackage("com.anthropic.claude"));}catch(Exception e){startActivity(Intent.createChooser(s,"Envoyer à Claude"));}}
  @JavascriptInterface public void chatgpt(String t){copy(t);
+  try{Uri md=Fichier.ecrire(this,"vyro-histoire.md",t);
+   Intent s=new Intent(Intent.ACTION_SEND).setType("text/markdown").putExtra(Intent.EXTRA_STREAM,md).putExtra(Intent.EXTRA_TEXT,"Suis les instructions du fichier .md joint.").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).setPackage("com.openai.chatgpt");
+   s.setClipData(ClipData.newRawUri("vyro",md));startActivity(s);return;}catch(Exception e){}
   try{startActivity(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t).setPackage("com.openai.chatgpt"));}
   catch(Exception e){app("","https://chatgpt.com");}}
+ @JavascriptInterface public String apis(){return Api.publique(this);}
+ @JavascriptInterface public boolean ajouterApi(String nom,String url,String modele,String cle){return Api.ajouter(this,nom,url,modele,cle);}
+ @JavascriptInterface public void changerApi(int i,boolean monter){Api.changer(this,i,monter);}
+ boolean generation;
+ @JavascriptInterface public synchronized void generer(final String consigne,final String qui){
+  if(generation)return;generation=true;
+  new Thread(new Runnable(){public void run(){
+   org.json.JSONArray a=Api.lire(Main.this);StringBuilder erreurs=new StringBuilder();
+   try{for(int i=0;i<a.length();i++){
+    org.json.JSONObject api=a.optJSONObject(i);String nom=api.optString("nom");
+    js("say("+org.json.JSONObject.quote("Écriture avec "+nom+"…")+")");
+    try{String t=Api.demander(api,consigne);js("apiRecu("+org.json.JSONObject.quote(t)+","+org.json.JSONObject.quote(qui)+")");return;}
+    catch(Exception e){String m=e instanceof java.net.UnknownHostException?"pas de connexion":e instanceof java.net.SocketTimeoutException?"trop long":e.getMessage();erreurs.append(nom).append(" : ").append(m).append(". ");}}
+    js("say("+org.json.JSONObject.quote("Aucune API n’a répondu. "+erreurs)+")");
+   }finally{generation=false;}}}).start();}
  android.speech.tts.TextToSpeech tts;
  @JavascriptInterface public void voixTel(final String lignes){synthese(lignes,"voixPretes");}
  @JavascriptInterface public void essaiVoix(final String lignes){synthese(lignes,"essaiPretVoix");}

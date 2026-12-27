@@ -11,7 +11,7 @@ curl -fsSL -o out/ort.aar https://repo1.maven.org/maven2/com/microsoft/onnxrunti
 unzip -q -o out/ort.aar classes.jar "jni/arm64-v8a/*" "jni/armeabi-v7a/*" -d out/ort
 mkdir -p out/lib && cp -r out/ort/jni/* out/lib/
 sed -i 's/^const histoire=/let histoire=/;s/^const video=/let video=/;s#^</script></body></html>#</script><script src="ayron.js"></script></body></html>#' out/assets/index.html
-python3 -c 'import os,json;open("out/assets/prompt.js","w").write("const P="+json.dumps(os.environ["PROMPT"],ensure_ascii=False)+";")'
+python3 -c 'import os,json;open("out/assets/prompt.js","w").write("const P="+json.dumps(os.environ["PROMPT"],ensure_ascii=False)+";const STYLE="+json.dumps(open("style.md",encoding="utf-8").read(),ensure_ascii=False)+";")'
 echo "$BRANCH" > out/assets/branch.txt
 sed "s/versionCode=\"[0-9]*\"/versionCode=\"$CODE\"/" AndroidManifest.xml > out/AndroidManifest.xml
 J=/usr/lib/android-sdk/platforms/android-23/android.jar
