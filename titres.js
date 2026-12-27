@@ -84,12 +84,14 @@ try{await new Promise((ok,ko)=>{const fin=x=>{clearInterval(veille);v.onended=nu
 const veille=setInterval(()=>{if(panne)fin(panne);else if(document.hidden||!v.isConnected||Date.now()-vu>10000)fin(new Error("arret"))},500);
 const image=(a,m)=>{vu=Date.now();const t=Math.round(m.mediaTime*1e6);if(t>dernier&&!panne){dernier=t;g.drawImage(v,0,0,W,H);titre(g,W,H,m.mediaTime);const f=new VideoFrame(c,{timestamp:t});const cle=t-cles>=2e6;if(cle)cles=t;enc.encode(f,{keyFrame:cle});f.close();if(!(++n%15))say("Ajout des sous-titres : "+Math.round(m.mediaTime*100/v.duration)+" %")}if(!v.ended)v.requestVideoFrameCallback(image)};
 v.requestVideoFrameCallback(image);v.onended=()=>fin();v.play().catch(fin)});
+if(avecOutro()){const base=Math.max(dernier+33333,Math.round(v.duration*1e6));for(let i=0;i<DUREE*30;i++){dessineOutro(g,W,H,i/30);const f=new VideoFrame(c,{timestamp:base+Math.round(i*1e6/30)});enc.encode(f,{keyFrame:i%60==0});f.close();while(enc.encodeQueueSize>6&&!panne)await new Promise(r=>setTimeout(r,10))}}
 await enc.flush();if(panne)throw panne}finally{v.muted=false;v.playbackRate=1;v.pause();if(enc.state!="closed")enc.close()}}
 const exporter1=exporter;let tourne=false;
 exporter=async()=>{const M=window.Montage,v=$("#film");if(tourne||exporte)return say("Enregistrement déjà en cours.");
 if(!M||!v||!v.duration)return exporter1();M.sansImages();
-if(opts().st!="aucun"&&lignes().length){if(!window.VideoEncoder)return say("Ce téléphone ne peut pas incruster les sous-titres. Choisis « Aucun » ou mets à jour Android System WebView.");
-tourne=true;try{await preparerTitres(v);say("Reste sur cet écran pendant l’ajout des sous-titres.");await filmer(v)}catch(e){M.sansImages();tourne=false;return say("Sous-titres interrompus. Réessaie en restant sur cet écran.")}tourne=false}
+const textes=opts().st!="aucun"&&lignes().length;
+if(textes||avecOutro()){if(!window.VideoEncoder)return say("Ce téléphone ne peut pas incruster les sous-titres. Choisis « Aucun », décoche l’outro ou mets à jour Android System WebView.");
+tourne=true;try{if(textes)await preparerTitres(v);else phrases=[];say("Reste sur cet écran pendant la création de la vidéo.");await filmer(v)}catch(e){M.sansImages();tourne=false;return say("Sous-titres interrompus. Réessaie en restant sur cet écran.")}tourne=false}
 return exporter1()};
 
 // Temps des voix créées dans l'appli
