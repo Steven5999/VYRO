@@ -63,15 +63,19 @@ g.fillStyle=cri?"#ff3b30":actif&&s.actif?s.actif:c;g.fillText(m,X,0);g.restore()
 g.restore()}
 function titre(g,W,H,t){const r=opts(),u=t-r.dec,p=phrases.find(p=>u>=p.a&&u<p.b);if(p)dessine(g,W,H,p,(u-p.a)/(p.b-p.a),r.st,r.pos)}
 
+// Zones couvertes par les boutons et la légende de TikTok (approximatives)
+function masque(g,W,H){g.save();g.fillStyle="#ff2d5566";g.fillRect(W*.84,H*.42,W*.16,H*.38);g.fillRect(0,H*.8,W,H*.2);g.fillRect(0,0,W,H*.08);
+g.fillStyle="#fff";g.textAlign="center";g.textBaseline="middle";g.font="700 "+Math.round(W*.04)+"px system-ui";g.fillText("Légende TikTok",W/2,H*.9);g.fillText("Boutons",W*.92,H*.61);g.restore()}
+
 // Aperçu posé sur la vidéo
 let boucle=0,dessine_="",phrasesVues=null;
 function calque(){const v=$("#film"),c=$("#calque");if(!v||!c)return;boucle=requestAnimationFrame(calque);const W=v.videoWidth,H=v.videoHeight;
-if(W){if(c.width!=W){c.width=W;c.height=H}const e=Math.min(v.clientWidth/W,v.clientHeight/H);c.style.width=W*e+"px";c.style.height=H*e+"px";c.style.left=(v.offsetLeft+(v.clientWidth-W*e)/2)+"px";c.style.top=(v.offsetTop+(v.clientHeight-H*e)/2)+"px";const r=opts(),etat=[v.currentTime,r.st,r.pos,r.taille,r.dec,W,H,document.fonts.status].join();if(etat==dessine_&&phrases==phrasesVues&&c.dataset.fait)return;dessine_=etat;phrasesVues=phrases;c.dataset.fait=1;const g=c.getContext("2d");g.clearRect(0,0,W,H);titre(g,W,H,v.currentTime)}}
+if(W){if(c.width!=W){c.width=W;c.height=H}const e=Math.min(v.clientWidth/W,v.clientHeight/H);c.style.width=W*e+"px";c.style.height=H*e+"px";c.style.left=(v.offsetLeft+(v.clientWidth-W*e)/2)+"px";c.style.top=(v.offsetTop+(v.clientHeight-H*e)/2)+"px";const r=opts(),etat=[v.currentTime,r.st,r.pos,r.taille,r.dec,r.tt,W,H,document.fonts.status].join();if(etat==dessine_&&phrases==phrasesVues&&c.dataset.fait)return;dessine_=etat;phrasesVues=phrases;c.dataset.fait=1;const g=c.getContext("2d");g.clearRect(0,0,W,H);titre(g,W,H,v.currentTime);if(r.tt)masque(g,W,H)}}
 const brancher1=brancherFilm,page1=pageMontage;
 brancherFilm=()=>{brancher1();const v=$("#film");if(!v)return;const c=document.createElement("canvas");c.id="calque";c.style.cssText="position:absolute;pointer-events:none";v.parentNode.insertBefore(c,v.nextSibling);
 const pret=()=>preparerTitres(v);v.readyState?pret():v.onloadedmetadata=pret;cancelAnimationFrame(boucle);boucle=requestAnimationFrame(calque)};
 const glisse=(k,nom,min,max,pas,u)=>`<p>${nom} : <b>${opts()[k]} ${u}</b></p><input type="range" aria-label="${nom}" min="${min}" max="${max}" step="${pas}" value="${opts()[k]}" oninput="opts().${k}=+this.value;saveTard();this.previousElementSibling.querySelector('b').textContent=this.value+' ${u}'">`;
-pageMontage=()=>{const r=opts();return page1().replace('<button id="ex"',`<div class="card"><b>Sous-titres</b><select aria-label="Style des sous-titres" onchange="opts().st=this.value;save()">${Object.entries(STYLES).map(([k,s])=>`<option value="${k}"${r.st==k?" selected":""}>${s.nom}</option>`).join("")}</select>${lignes().length?"":"<p>Il faut le script de l’épisode pour les sous-titres.</p>"}${glisse("taille","Taille",60,160,5,"%")+glisse("pos","Hauteur",10,90,1,"%")+glisse("dec","Décalage",-3,3,.1,"s")}</div><button id="ex"`)};
+pageMontage=()=>{const r=opts();return page1().replace('<button id="ex"',`<div class="card"><b>Sous-titres</b><select aria-label="Style des sous-titres" onchange="opts().st=this.value;save()">${Object.entries(STYLES).map(([k,s])=>`<option value="${k}"${r.st==k?" selected":""}>${s.nom}</option>`).join("")}</select>${lignes().length?"":"<p>Il faut le script de l’épisode pour les sous-titres.</p>"}${glisse("taille","Taille",60,160,5,"%")+glisse("pos","Hauteur",10,90,1,"%")+glisse("dec","Décalage",-3,3,.1,"s")}<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:22px;height:22px;margin:0;flex:none" ${r.tt?"checked":""} onchange="opts().tt=this.checked;save()"> Aperçu TikTok : garder les sous-titres hors des zones rouges</label></div><button id="ex"`)};
 
 // Enregistrement : l'image est refaite avec les sous-titres pendant que la vidéo se lit
 async function filmer(v){const M=window.Montage,e=Math.min(1,1080/Math.min(v.videoWidth,v.videoHeight),1920/Math.max(v.videoWidth,v.videoHeight)),W=Math.round(v.videoWidth*e/2)*2,H=Math.round(v.videoHeight*e/2)*2;

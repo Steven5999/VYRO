@@ -129,7 +129,7 @@ const l=(D().script||"").split("\n").map(x=>x.replace(/\*/g,"").trim()).filter(B
 return{l,roles}}
 const ton=(nom,r)=>(D().tons||{})[nom]||TONS[r%TONS.length];
 function regler(i,v){const{roles}=repliques(),nom=Object.keys(roles)[i];(D().tons||(D().tons={}))[nom]=+v;save();say("Hauteur changée. Refais les voix pour l’appliquer.")}
-const maVoix=nom=>(S.mesVoix||[]).find(v=>v.id===(D().voix||{})[nom]);
+const maVoix=nom=>{const id=(D().voix||{})[nom]??(typeof persoVoix=="function"?persoVoix(nom):"");return(S.mesVoix||[]).find(v=>v.id===id)};
 const voixDe=(nom,r)=>maVoix(nom)?.base??r%8;
 function ecouter(i){if(!A)return say("Les voix gratuites marchent dans l’APK.");const{l,roles}=repliques(),nom=Object.keys(roles)[i],v=maVoix(nom);if(v&&v.pth)return essayer(v,sansBalises(l.filter(x=>x.nom==nom)[0]?.t||"")||"Bonjour.",ton(nom,roles[nom]));A.ecouter(voixDe(nom,roles[nom]),ton(nom,roles[nom]),l.filter(x=>x.nom==nom).map(x=>sansBalises(x.t)).filter(Boolean).join(" … ").slice(0,3900))}
 const blocs=()=>repliques().l.reduce((b,x)=>{const p=b[b.length-1];if(p&&p.nom==x.nom)p.t+="\n"+x.t;else b.push({nom:x.nom,t:x.t});return b},[]);
