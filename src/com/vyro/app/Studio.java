@@ -13,9 +13,9 @@ public class Studio extends Main {
   w.addJavascriptInterface(new Pont(),"Montage");
   w.setWebChromeClient(new WebChromeClient(){public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){
    if(choix!=null)choix.onReceiveValue(null);choix=cb;
-   String[] t=p.getAcceptTypes();boolean film=t.length>0&&t[0].startsWith("video");
-   Intent i=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(film?"video/*":"audio/*");
-   if(!film)i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+   String[] t=p.getAcceptTypes();boolean film=t.length>0&&t[0].startsWith("video"),texte=t.length>0&&t[0].startsWith("text");
+   Intent i=new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(film?"video/*":texte?"*/*":"audio/*");
+   if(!film&&!texte)i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
    startActivityForResult(i,film?10:2);return true;}});
   // recharger pour que la page voie l'objet Montage
   try{w.loadDataWithBaseURL("file:///android_asset/",new String(read(getAssets().open("index.html")),"UTF-8"),"text/html","UTF-8",null);}catch(IOException e){}
