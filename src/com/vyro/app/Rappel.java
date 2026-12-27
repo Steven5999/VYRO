@@ -6,18 +6,18 @@ import org.json.*;
 public class Rappel extends BroadcastReceiver {
  static final String CANAL="publication";
  static SharedPreferences garde(Context c){return c.getSharedPreferences("rappels",0);}
- static PendingIntent alarme(Context c,int id,String titre){
-  Intent i=new Intent(c,Rappel.class).setAction("vyro.publier").setData(android.net.Uri.parse("vyro://rappel/"+id)).putExtra("titre",titre);
+ static PendingIntent alarme(Context c,int id,String titre,String legende){
+  Intent i=new Intent(c,Rappel.class).setAction("vyro.publier").setData(android.net.Uri.parse("vyro://rappel/"+id)).putExtra("titre",titre).putExtra("legende",legende);
   return PendingIntent.getBroadcast(c,id,i,PendingIntent.FLAG_UPDATE_CURRENT|0x04000000);}
  /** Remplace toutes les alarmes par la liste [{cle,titre,t}]. */
  static synchronized void programmer(Context c,String liste){
   try{AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
    JSONArray avant=new JSONArray(garde(c).getString("liste","[]")),apres=new JSONArray(liste);
-   for(int k=0;k<avant.length();k++)am.cancel(alarme(c,avant.getJSONObject(k).getString("cle").hashCode(),""));
+   for(int k=0;k<avant.length();k++)am.cancel(alarme(c,avant.getJSONObject(k).getString("cle").hashCode(),"",""));
    garde(c).edit().putString("liste",liste).apply();
    for(int k=0;k<apres.length();k++){JSONObject o=apres.getJSONObject(k);long t=o.getLong("t");
     if(t<=System.currentTimeMillis())continue;
-    PendingIntent p=alarme(c,o.getString("cle").hashCode(),o.getString("titre"));
+    PendingIntent p=alarme(c,o.getString("cle").hashCode(),o.getString("titre"),o.optString("legende"));
     try{am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,t,p);}
     catch(SecurityException e){am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,t,p);}}
   }catch(Exception e){}}
@@ -31,10 +31,10 @@ public class Rappel extends BroadcastReceiver {
     Object canal=k.getConstructor(String.class,CharSequence.class,int.class).newInstance(CANAL,"Publications",4);
     NotificationManager.class.getMethod("createNotificationChannel",k).invoke(n,canal);
     Notification.Builder.class.getMethod("setChannelId",String.class).invoke(b,CANAL);}
-   Intent ouvrir=new Intent().setClassName(c,"com.vyro.app.Studio");
+   Intent ouvrir=new Intent("publier",i.getData()).setClassName(c,"com.vyro.app.Studio").putExtra("legende",i.getStringExtra("legende"));
    b.setSmallIcon(c.getApplicationInfo().icon).setContentTitle("C’est l’heure de publier").setContentText(i.getStringExtra("titre"))
     .setAutoCancel(true).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL)
-    .setContentIntent(PendingIntent.getActivity(c,0,ouvrir,0x04000000));
+    .setContentIntent(PendingIntent.getActivity(c,i.getData().hashCode(),ouvrir,PendingIntent.FLAG_UPDATE_CURRENT|0x04000000));
    n.notify(i.getData().hashCode(),b.build());
   }catch(Exception e){}}
 }
