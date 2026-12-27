@@ -1,4 +1,4 @@
-// « Mes vidéos » : lien TikTok, miniature et stats lues sur la page publique, ou saisies à la main
+// « Mes vidéos » : lien TikTok, miniature et stats lues automatiquement sur la page publique
 const ttValide=u=>/^https:\/\/((www|vm|vt|m)\.)?tiktok\.com\/[^\s"'<>\\]+$/.test(u);
 const ttId=u=>(u.match(/\/video\/(\d+)/)||[])[1];
 const ttMini={};
@@ -17,14 +17,21 @@ let h=`<input type="url" aria-label="Lien TikTok" placeholder="Lien TikTok" valu
 if(!u)return h;ttCharger(u);const m=ttMini[u],id=ttId(u),cadre="display:block;width:160px;aspect-ratio:9/16;margin:12px auto 0;border:0;border-radius:14px;object-fit:cover";
 if(m)h+=`<img src="${esc(m.img)}" alt="Miniature TikTok" style="${cadre}"><p>${esc(m.titre)}</p>`;
 else if(m===false)h+=id?`<iframe src="https://www.tiktok.com/player/v1/${id}" title="Vidéo TikTok" style="${cadre}"></iframe>`:`<p>Miniature indisponible. Essaie avec le lien complet (avec /video/).</p>`;
-const s=x.tt_stats||{};
-h+=`<div class="q">`+TT_STATS.map(([k,n])=>`<label><p>${n}</p><input inputmode="numeric" value="${esc(s[k]||"")}" onchange="ttStat(${i},'${k}',this.value)"></label>`).join("")+`</div>`;
-if(x.tt_le)h+=`<p>Stats du ${date(x.tt_le)}</p>`;
-if(window.Montage&&window.Montage.ttStats)h+=`<button onclick="ttActu(${i})">Actualiser</button>`;
+const s=x.tt_stats||{},auto=!!(window.Montage&&window.Montage.ttStats);
+if(auto&&!(u in ttLu)){ttLu[u]="attente";window.Montage.ttStats(u)}
+if(s.vues||s.likes)h+=`<p style="font-size:20px;text-align:center">👁 <b>${ttNombre(s.vues)}</b> vues · ❤️ <b>${ttNombre(s.likes)}</b> j’aime</p>`;
+if(x.tt_le&&(s.vues||s.likes))h+=`<p>Stats du ${date(x.tt_le)}</p>`;
+if(auto&&ttLu[u]=="attente")h+=`<p>Lecture des stats…</p>`;
+// saisie à la main seulement si la lecture automatique est impossible
+if(!auto||ttLu[u]=="rate")h+=`<p>Lecture automatique impossible pour l’instant.</p><div class="q">`+TT_STATS.map(([k,n])=>`<label><p>${n}</p><input inputmode="numeric" value="${esc(s[k]||"")}" onchange="ttStat(${i},'${k}',this.value)"></label>`).join("")+`</div>`;
+if(auto)h+=`<button onclick="ttActu(${i})">Actualiser</button>`;
 return h+`<button onclick="ttVoir(${i})">Voir sur TikTok</button>`}
-function ttActu(i){say("Lecture des stats…");window.Montage.ttStats(D().hist[i].tt_url)}
-function ttRecu(u,vues,likes){if(vues<0)return say("Stats illisibles. Tu peux les saisir à la main.");
-for(const x of D().hist||[])if(x.tt_url==u){x.tt_stats={vues:String(vues),likes:String(likes)};x.tt_le=Date.now()}save();say("Stats à jour.");ttRedessine()}
+const ttLu={};
+const ttNombre=v=>v?Number(String(v).replace(/\s/g,"")).toLocaleString("fr-FR"):"–";
+function ttActu(i){const u=D().hist[i].tt_url;ttLu[u]="attente";window.Montage.ttStats(u);ttRedessine()}
+function ttRecu(u,vues,likes){ttLu[u]=vues<0?"rate":"ok";
+if(vues>=0){for(const d of Object.values(S.d))for(const x of d.hist||[])if(x.tt_url==u){x.tt_stats={vues:String(vues),likes:String(likes)};x.tt_le=Date.now()}save()}
+if(!["INPUT","TEXTAREA"].includes(document.activeElement.tagName))ttRedessine()}
 const ttPage=pageVideos;
 pageVideos=()=>ttPage().replace(/<button onclick="ouvrir\((\d+)\)">/g,(b,i)=>ttBloc(+i)+b);
 
