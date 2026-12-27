@@ -21,4 +21,5 @@ jobs:
         env:
           KEYSTORE: ${{ secrets.KEYSTORE }}
           PROMPT: ${{ secrets.PROMPT }}
+          DRIVE: ${{ secrets.DRIVE_URL }}
           GH_TOKEN: ${{ github.token }}

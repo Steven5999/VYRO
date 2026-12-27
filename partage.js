@@ -4,6 +4,9 @@
 const PT=(()=>{try{return JSON.parse(localStorage.vyroPartage)}catch(e){return{}}})();delete PT.autres;
 const ptGarder=()=>{try{localStorage.vyroPartage=JSON.stringify(PT)}catch(e){}};
 let ptEtat="",ptOccupe=false;
+// lien Drive fourni à la construction (secret DRIVE_URL) : rien à coller sur le téléphone
+const PT_AUTO=typeof DRIVE=="string"&&DRIVE!=="";
+if(PT_AUTO){PT.url=DRIVE;PT.moi=PT.moi||Date.now().toString(36)+Math.random().toString(36).slice(2,8);delete PT.cle;delete PT.gist;ptGarder()}
 async function ptApi(contenu){const r=await fetch(PT.url,{method:"POST",cache:"no-store",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({moi:PT.moi,contenu})});
 if(!r.ok)throw new Error(r.status);const j=await r.json();if(!j.vyro)throw new Error("lien");return j.fichiers}
 const CREATEURS=["Steven","Ayron"],CHAMPS_EP=["id","at","t","s","titre","etat","tt_url","tt_stats","tt_jours","tt_le","tt_img","prevu","maj"];
@@ -56,7 +59,7 @@ async function ptActiver(){let c="";try{c=(A?A.paste():await navigator.clipboard
 if(!/^https:\/\/script\.google\.com\/[\w\/.-]+\/exec$/.test(c))return say("Copie d’abord le lien du script (il finit par /exec), puis touche ce bouton.");
 PT.url=c;delete PT.cle;delete PT.gist;delete PT.le;PT.moi=PT.moi||Date.now().toString(36)+Math.random().toString(36).slice(2,8);ptGarder();if(A)A.copy(" ");ptEtat="Connexion…";draw();ptSynchro()}
 function ptCouper(){if(!confirm("Arrêter le partage sur ce téléphone ?"))return;delete PT.url;delete PT.le;ptEtat="";ptGarder();draw()}
-const ptCarte=()=>`<div class="card"><b>Partage via Google Drive</b>`+(PT.url?`<p>${ptEtat||(PT.le?"Activé · dernier échange le "+ttQuand(PT.le):"Activé")}</p><p>Les vidéos, les sons et les fichiers .pth restent sur chaque téléphone.</p><button onclick="ptSynchro()">Actualiser maintenant</button><button onclick="ptCouper()">Désactiver</button>`:`<p>Copie le lien du script Drive (il finit par /exec), puis touche le bouton. Le même lien sur les deux téléphones.</p>${lien("Voir le script à installer","https://github.com/Steven5999/VYRO/blob/main/drive.gs")}<button onclick="ptActiver()">Coller le lien et activer</button>`)+`</div>`;
+const ptCarte=()=>`<div class="card"><b>Partage via Google Drive</b>`+(PT.url?`<p>${ptEtat||(PT.le?"Activé · dernier échange le "+ttQuand(PT.le):"Activé")}</p><p>Les vidéos, les sons et les fichiers .pth restent sur chaque téléphone.</p><button onclick="ptSynchro()">Actualiser maintenant</button>${PT_AUTO?"":`<button onclick="ptCouper()">Désactiver</button>`}`:`<p>Copie le lien du script Drive (il finit par /exec), puis touche le bouton. Le même lien sur les deux téléphones.</p>${lien("Voir le script à installer","https://github.com/Steven5999/VYRO/blob/main/drive.gs")}<button onclick="ptActiver()">Coller le lien et activer</button>`)+`</div>`;
 const ptDraw=draw;
 draw=function(){ptDraw();if(S.p=="profil")$("#v").insertAdjacentHTML("beforeend",ptCarte())};
 
