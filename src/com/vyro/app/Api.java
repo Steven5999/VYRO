@@ -4,6 +4,28 @@ import java.io.*;import java.net.*;
 import org.json.*;
 /** Plusieurs API compatibles OpenAI, essayées dans l'ordre. Les clés restent sur le téléphone. */
 class Api {
+ /** Limite atteinte : ms à attendre avant de réessayer (0 = délai inconnu). */
+ static class Limite extends IOException{final long ms;Limite(String m,long ms){super(m);this.ms=ms;}}
+ /** "20ms", "1s", "6m0s", "1h2m" ou un nombre de secondes, en ms ; 0 si illisible. */
+ static long duree(String s){
+  if(s==null)return 0;s=s.trim();
+  if(s.matches("\\d+(\\.\\d+)?"))return (long)(Double.parseDouble(s)*1000);
+  java.util.regex.Matcher m=java.util.regex.Pattern.compile("(\\d+(?:\\.\\d+)?)(ms|h|m|s)").matcher(s);double t=0;
+  while(m.find()){String u=m.group(2);t+=Double.parseDouble(m.group(1))*(u.equals("h")?3600000:u.equals("m")?60000:u.equals("s")?1000:1);}
+  return (long)t;}
+ static Limite limite(HttpURLConnection h){
+  String corps="";try{InputStream e=h.getErrorStream();if(e!=null)corps=new String(Main.read(e),"UTF-8");}catch(IOException x){}
+  if(corps.contains("insufficient_quota")||corps.contains("credit_balance")||corps.contains("credit balance")||corps.contains("spend_limit")||corps.contains("usage_limit"))return new Limite("plus de crédit ou plafond atteint",0);
+  long ms=duree(h.getHeaderField("retry-after"));
+  if(ms==0)ms=Math.max(duree(h.getHeaderField("x-ratelimit-reset-requests")),duree(h.getHeaderField("x-ratelimit-reset-tokens")));
+  return new Limite("limite atteinte",ms);}
+ /** Secondes restantes avant de pouvoir réutiliser cette clé. */
+ static long attente(JSONObject api){return Math.max(0,(api.optLong("jusqua")-System.currentTimeMillis()+999)/1000);}
+ static synchronized void bloquer(Context c,JSONObject api,long ms){
+  JSONArray a=lire(c);
+  for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);
+   if(o.optString("cle").equals(api.optString("cle"))&&o.optString("modele").equals(api.optString("modele")))try{o.put("jusqua",System.currentTimeMillis()+ms);}catch(JSONException e){}}
+  ecrire(c,a);}
  static SharedPreferences prefs(Context c){return c.getSharedPreferences("api",Context.MODE_PRIVATE);}
  static synchronized JSONArray lire(Context c){try{return new JSONArray(prefs(c).getString("liste","[]"));}catch(JSONException e){return new JSONArray();}}
  static void ecrire(Context c,JSONArray a){prefs(c).edit().putString("liste",a.toString()).apply();}
@@ -23,7 +45,7 @@ class Api {
  static String publique(Context c){
   JSONArray a=lire(c),r=new JSONArray();
   for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);String k=o.optString("cle");
-   try{r.put(new JSONObject().put("nom",o.optString("nom")).put("modele",o.optString("modele")).put("fin",k.length()>8?k.substring(k.length()-4):""));}catch(JSONException e){}}
+   try{r.put(new JSONObject().put("nom",o.optString("nom")).put("modele",o.optString("modele")).put("fin",k.length()>8?k.substring(k.length()-4):"").put("attente",attente(o)));}catch(JSONException e){}}
   return r.toString();}
  static String demander(JSONObject api,String consigne)throws Exception{
   HttpURLConnection h=(HttpURLConnection)new URL(api.getString("url")).openConnection();
@@ -33,7 +55,8 @@ class Api {
    byte[] corps=new JSONObject().put("model",api.getString("modele")).put("messages",new JSONArray().put(new JSONObject().put("role","user").put("content",consigne))).toString().getBytes("UTF-8");
    try(OutputStream o=h.getOutputStream()){o.write(corps);}
    int code=h.getResponseCode();
-   if(code!=200)throw new IOException(code==401||code==403?"clé refusée":code==429?"quota atteint":code==404?"modèle ou adresse introuvable":"erreur "+code);
+   if(code==429)throw limite(h);
+   if(code!=200)throw new IOException(code==401||code==403?"clé refusée":code==404?"modèle ou adresse introuvable":"erreur "+code);
    String t=new JSONObject(new String(Main.read(h.getInputStream()),"UTF-8")).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","").trim();
    if(t.length()==0||t.equals("null"))throw new IOException("réponse vide");
    return t;

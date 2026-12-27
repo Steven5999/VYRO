@@ -100,15 +100,10 @@ public class Main extends Activity {
   Intent s=new Intent(Intent.ACTION_SEND).setType("audio/wav").putExtra(Intent.EXTRA_STREAM,audio).putExtra(Intent.EXTRA_TEXT,texte).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
   s.setClipData(ClipData.newRawUri("audio",audio));
   try{startActivity(new Intent(s).setPackage("com.anthropic.claude"));}catch(Exception e){startActivity(Intent.createChooser(s,"Envoyer à Claude"));}}
- @JavascriptInterface public void chatgpt(String t){copy(t);
-  try{Uri md=Fichier.ecrire(this,"vyro-histoire.md",t);
-   Intent s=new Intent(Intent.ACTION_SEND).setType("text/markdown").putExtra(Intent.EXTRA_STREAM,md).putExtra(Intent.EXTRA_TEXT,"Suis les instructions du fichier .md joint.").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).setPackage("com.openai.chatgpt");
-   s.setClipData(ClipData.newRawUri("vyro",md));startActivity(s);return;}catch(Exception e){}
-  try{startActivity(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t).setPackage("com.openai.chatgpt"));}
-  catch(Exception e){app("","https://chatgpt.com");}}
  @JavascriptInterface public String apis(){return Api.publique(this);}
  @JavascriptInterface public boolean ajouterApi(String nom,String url,String modele,String cle){return Api.ajouter(this,nom,url,modele,cle);}
  @JavascriptInterface public void changerApi(int i,boolean monter){Api.changer(this,i,monter);}
+ static String temps(long s){return s>=3600?s/3600+" h "+s%3600/60+" min":s>=60?s/60+" min "+s%60+" s":s+" s";}
  boolean generation;
  @JavascriptInterface public synchronized void generer(final String consigne,final String qui){
   if(generation)return;generation=true;
@@ -116,8 +111,11 @@ public class Main extends Activity {
    org.json.JSONArray a=Api.lire(Main.this);StringBuilder erreurs=new StringBuilder();
    try{for(int i=0;i<a.length();i++){
     org.json.JSONObject api=a.optJSONObject(i);String nom=api.optString("nom");
+    long reste=Api.attente(api);
+    if(reste>0){erreurs.append(nom).append(" : encore ").append(temps(reste)).append(". ");continue;}
     js("say("+org.json.JSONObject.quote("Écriture avec "+nom+"…")+")");
     try{String t=Api.demander(api,consigne);js("apiRecu("+org.json.JSONObject.quote(t)+","+org.json.JSONObject.quote(qui)+")");return;}
+    catch(Api.Limite e){if(e.ms>0)Api.bloquer(Main.this,api,e.ms);erreurs.append(nom).append(" : ").append(e.getMessage()).append(e.ms>0?", encore "+temps(Api.attente(Api.lire(Main.this).optJSONObject(i))):"").append(". ");}
     catch(Exception e){String m=e instanceof java.net.UnknownHostException?"pas de connexion":e instanceof java.net.SocketTimeoutException?"trop long":e.getMessage();erreurs.append(nom).append(" : ").append(m).append(". ");}}
     js("say("+org.json.JSONObject.quote("Aucune API n’a répondu. "+erreurs)+")");
    }finally{generation=false;}}}).start();}
