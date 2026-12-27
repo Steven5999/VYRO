@@ -28,4 +28,3 @@ function annulerTape(){tape=null;$("#tape").innerHTML="";$("#film")?.pause()}
 
 const page2=pageMontage;
 pageMontage=()=>page2().replace('<button id="ex"',`<div class="card"><b>Synchronisation</b><p>${cales()?"Calée avec des time codes.":"Estimée : pour un résultat précis, importe le .srt de Claude ou cale à la main."}</p><button onclick="$('#fs').click()">Importer le .srt de Claude</button><input id="fs" type="file" accept="text/plain,.srt" hidden onchange="importerSrt(this.files[0])"><button onclick="collerSrt()">Coller les time codes</button><button onclick="calerMain()">Caler à la main</button>${cales()?'<button onclick="oublierCales()">Revenir à l’estimation</button>':""}<div id="tape"></div></div><button id="ex"`);
-draw();
