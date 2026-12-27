@@ -63,6 +63,11 @@ public class Main extends Activity {
   for(String[] k:champs){java.util.regex.Matcher m=java.util.regex.Pattern.compile("\""+k[1]+"\":\"?(\\d+)").matcher(bloc.group(1));
    if(m.find())r.append(r.length()>1?",":"").append("\""+k[0]+"\":"+m.group(1));}
   return r.append("}").toString();}
+ /** Ouvre l'agenda avec l'événement prérempli ; aucune permission nécessaire. */
+ @JavascriptInterface public boolean rappel(String titre,double debut){
+  try{startActivity(new Intent(Intent.ACTION_INSERT).setData(Uri.parse("content://com.android.calendar/events"))
+   .putExtra("title",titre).putExtra("beginTime",(long)debut).putExtra("endTime",(long)debut+900000L));return true;}
+  catch(Exception e){return false;}}
  static final String PAROLE="https://huggingface.co/TigreGotico/voiceclonnx-rvc/resolve/main/contentvec_768l12.onnx";
  synchronized File preparer(String id)throws IOException{
   File m=new File(getFilesDir(),id+".onnx"),p=new File(getFilesDir(),id+".pth");
