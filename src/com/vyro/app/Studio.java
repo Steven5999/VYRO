@@ -1,10 +1,11 @@
 package com.vyro.app;
-import android.content.Intent;import android.net.Uri;import android.os.Bundle;import android.webkit.*;
+import android.content.ClipData;import android.content.Intent;import android.net.Uri;import android.os.Bundle;import android.webkit.*;
 import java.io.*;import java.util.ArrayList;
 
 /** Main, plus le choix d'une vidéo et l'enregistrement du montage. */
 public class Studio extends Main {
  Uri video;OutputStream pcm;
+ String images_ref="[]";
  OutputStream img;int largeur,hauteur;ArrayList<long[]> images=new ArrayList<long[]>();
  File h264(){return new File(getCacheDir(),"images.h264");}
  File pcm(){return new File(getCacheDir(),"mix.pcm");}
@@ -20,7 +21,20 @@ public class Studio extends Main {
   // recharger pour que la page voie l'objet Montage
   try{w.loadDataWithBaseURL("file:///android_asset/",new String(read(getAssets().open("index.html")),"UTF-8"),"text/html","UTF-8",null);}catch(IOException e){}
  }
+ /** Audio, consignes et images des personnages ; sans image, l'envoi habituel. */
+ void envoyerClaude(Uri audio){
+  try{org.json.JSONArray l=new org.json.JSONArray(images_ref);
+   if(l.length()>0){ArrayList<Uri> f=new ArrayList<Uri>();f.add(audio);f.add(Fichier.ecrire(this,"vyro-video.md",texte));
+    for(int k=0;k<l.length();k++){String nom="perso-"+(k+1)+".jpg";
+     try(OutputStream o=new FileOutputStream(new File(getCacheDir(),nom))){o.write(android.util.Base64.decode(l.getString(k),0));}
+     f.add(Uri.parse("content://com.vyro.app.md/"+nom));}
+    Intent s=new Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM,f).putExtra(Intent.EXTRA_TEXT,"Suis les instructions du fichier .md joint.").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).setPackage("com.anthropic.claude");
+    ClipData c=ClipData.newRawUri("vyro",audio);for(int k=1;k<f.size();k++)c.addItem(new ClipData.Item(f.get(k)));s.setClipData(c);
+    startActivity(s);return;}
+  }catch(Exception e){js("say('Images non jointes : ajoute-les à la main dans Claude.')");}
+  super.envoyerClaude(audio);}
  class Pont {
+  @JavascriptInterface public void references(String liste){images_ref=liste;}
   OutputStream recue;File copie(){return new File(getCacheDir(),"reprise.mp4");}
   @JavascriptInterface public void videoDebut(){video=null;try{recue=new FileOutputStream(copie());}catch(IOException e){recue=null;}}
   @JavascriptInterface public void videoBloc(String b){try{if(recue!=null)recue.write(android.util.Base64.decode(b,0));}catch(IOException e){recue=null;}}

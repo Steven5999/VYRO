@@ -1,0 +1,28 @@
+// Fiches repliées (image et nom) et images de référence envoyées à Claude avec l’épisode
+const fichesOuvertes=new Set();
+const drawFiches=draw;
+draw=function(){drawFiches();if(S.p!="persos")return;
+[...$("#v").querySelectorAll(".card")].slice(0,persos().length).forEach((c,i)=>{const p=persos()[i],d=document.createElement("details"),s=document.createElement("summary");
+s.style.cssText="display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:800;font-size:18px";
+const cadre="flex:none;width:52px;height:52px;border-radius:14px;object-fit:cover";
+s.innerHTML=(p.image?`<img src="${p.image}" alt="" style="${cadre}">`:`<span style="${cadre};display:grid;place-items:center;background:#dbe3ff">${esc((p.nom||"?")[0].toUpperCase())}</span>`)+`<span style="min-width:0;overflow-wrap:anywhere">${esc(p.nom||"Nouveau personnage")}</span>`;
+d.append(s,...c.childNodes);
+d.insertAdjacentHTML("beforeend",`<button onclick="this.nextElementSibling.click()">${p.image?"Changer":"Joindre"} l’image</button><input type="file" accept="${A?"text/*":"image/*"}" hidden onchange="choisirImage(${i},this.files[0])">`+(p.image?`<button onclick="changerPerso(${i},'image','');draw()">Retirer l’image</button>`:""));
+d.open=!p.nom||fichesOuvertes.has(p);d.ontoggle=()=>d.open?fichesOuvertes.add(p):fichesOuvertes.delete(p);
+c.style.padding="12px 14px";c.append(d)})};
+async function choisirImage(i,f){if(!f)return;const p=persos()[i];try{const m=await createImageBitmap(f),k=Math.min(1,768/Math.max(m.width,m.height)),c=document.createElement("canvas");
+c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(m,0,0,c.width,c.height);
+fichesOuvertes.add(p);changerPerso(persos().indexOf(p),"image",c.toDataURL("image/jpeg",.85));draw();say("Image enregistrée.")}catch(e){say("Choisis un fichier image.")}}
+
+// les personnages du script qui ont une image (tous ceux qui en ont une s’il n’y a pas de script)
+function references(){const l=persos().filter(p=>p.nom&&p.image),noms=repliques().roles,dits=l.filter(p=>p.nom.toUpperCase() in noms);return repliques().l.length?dits:l}
+const videoFiches=video;
+video=()=>{const l=references();return videoFiches()+(l.length?"\n\n## Images de référence des personnages\nRedessine chaque personnage d’après son image jointe, dans le style de l’épisode : même visage, même coiffure, mêmes couleurs, mêmes vêtements et accessoires, identiques sur tous les plans.\n"+l.map((p,i)=>"- perso-"+(i+1)+".jpg : "+p.nom).join("\n"):"")};
+const claudeFiches=claude;
+claude=function(){if(window.Montage&&Montage.references)Montage.references(JSON.stringify(references().map(p=>p.image.split(",")[1])));claudeFiches()};
+if(S.p=="persos")draw();
+
+// South Park et Les Simpson : qui est plus loin passe derrière
+const PROFONDEUR="\n\n## Profondeur des personnages\nDessine les personnages du plus éloigné au plus proche, d’après la position de leurs pieds : plus les pieds sont hauts dans l’image, plus le personnage est loin. Un personnage éloigné ne recouvre jamais un personnage plus proche, ni son corps ni ses accessoires (parapluie, téléphone, chapeau). Avant de livrer, vérifie une image de chaque plan de groupe.";
+const videoProfondeur=video;
+video=()=>videoProfondeur()+PROFONDEUR;
