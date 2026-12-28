@@ -92,5 +92,17 @@ let ideesOuvertes=false;
 const carteIdees=()=>`<div class="card" style="padding:10px 12px"><details ${ideesOuvertes?"open":""} ontoggle="ideesOuvertes=this.open"><summary style="cursor:pointer;font-weight:800">Mes idées (${idees().length})</summary><input id="idee" aria-label="Nouvelle idée" placeholder="Nouvelle idée"><button onclick="garderIdee()">Garder</button>${idees().map((t,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="flex:1;min-width:0">${esc(t)}</span><button class="g" style="margin:0;min-height:44px;width:auto;flex:none;padding:0 14px" onclick="prendreIdee(${i})">Utiliser</button><button class="g" aria-label="Supprimer l’idée" style="margin:0;min-height:44px;width:44px;flex:none;padding:0" onclick="oterIdee(${i})">✕</button></div>`).join("")}</details></div>`;
 const drawIdees=draw;
 draw=function(){drawIdees();if(S.p=="sp"&&D().n==0&&!D().ed)$("#v").insertAdjacentHTML("beforeend",carteIdees())};
+
+// liste noire : le champ « Gags passés » existant devient une interdiction (synchronisé comme avant)
+const gags=()=>(D().gags||"").split("\n").map(g=>g.trim()).filter(Boolean);
+const histoireGags=histoire;
+histoire=()=>histoireGags().replace("Gags déjà faits (tu peux y faire un clin d’œil, sans les refaire à l’identique) :","Liste noire : ces gags ont déjà été utilisés. N’en reprends aucun, même reformulé ou en clin d’œil :");
+let gagsOuverts=false;
+function noterGag(){const t=$("#gag").value.trim();if(!t)return say("Écris d’abord le gag.");changerGags([t,...gags()].join("\n"));draw();say("Gag interdit.")}
+function oterGag(i){const l=gags();l.splice(i,1);changerGags(l.join("\n"));draw()}
+const carteGags=()=>`<div class="card" style="padding:10px 12px"><details ${gagsOuverts?"open":""} ontoggle="gagsOuverts=this.open"><summary style="cursor:pointer;font-weight:800">Liste noire de gags (${gags().length})</summary><input id="gag" aria-label="Gag déjà utilisé" placeholder="Gag déjà utilisé"><button onclick="noterGag()">Interdire</button>${gags().map((t,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="flex:1;min-width:0">${esc(t)}</span><button class="g" aria-label="Autoriser à nouveau" style="margin:0;min-height:44px;width:44px;flex:none;padding:0" onclick="oterGag(${i})">✕</button></div>`).join("")}</details></div>`;
+const drawGags=draw;
+draw=function(){drawGags();const v=$("#v");if(S.p=="sp"&&D().n==0&&!D().ed)v.insertAdjacentHTML("beforeend",carteGags());
+if(S.p=="persos"){const t=v.querySelector('textarea[aria-label="Gags passés"]'),b=t?.parentNode.querySelector("b");if(b)b.textContent="Liste noire de gags"}};
 // un seul affichage, une fois tout déclaré
 draw();
