@@ -22,7 +22,7 @@ public class Main extends Activity {
   if(t!=null)startActivity(t);
   i.setAction(null);return true;}
  void menage(){new Thread(new Runnable(){public void run(){
-  File[] l=getFilesDir().listFiles();if(l!=null)for(File f:l)if(f.getName().endsWith(".onnx")||f.getName().equals("parole.tmp"))f.delete();
+  File[] l=getFilesDir().listFiles();if(l!=null)for(File f:l)if(f.getName().endsWith(".onnx")||f.getName().endsWith(".pth")||f.getName().endsWith(".tmp"))f.delete();
   File[] c=new File(getCacheDir(),"voix").listFiles();if(c!=null)for(File f:c)f.delete();}}).start();}
  void js(final String s){runOnUiThread(new Runnable(){public void run(){w.evaluateJavascript(s,null);}});}
  String base()throws IOException{return "https://github.com/Steven5999/VYRO/releases/download/apk-"+new String(read(getAssets().open("branch.txt")),"UTF-8").trim()+"/";}
