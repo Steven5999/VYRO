@@ -30,7 +30,7 @@ const GVOIX=["Charon","Kore","Puck","Leda","Fenrir","Aoede","Orus","Sulafat","Al
 const gOptions=c=>GVOIX.map(v=>`<option${v==c?" selected":""}>${v}</option>`).join("");
 // les voix utilisent uniquement les clés Gemini de Mes API
 localStorage.removeItem("vyroGemini");
-const gCles=()=>{try{return[...new Set(JSON.parse(window.Android.clesGemini()))]}catch(e){return[]}};
+const gCles=()=>{try{return[...new Set(JSON.parse(window.Android.clesGemini()).map(k=>k.replace(/[^\x21-\x7e]/g,"")).filter(Boolean))]}catch(e){return[]}};
 const gCle=()=>gCles()[0]||"";
 // une clé au quota est mise en pause, une clé refusée est écartée : la suivante prend le relais
 const gRefusees=new Set();
@@ -76,7 +76,7 @@ const cles=await gReq(st().getAllKeys());if(cles.length>150){const l=[];for(cons
 async function gGenerer(){if(occupe)return;const d=D(),{l}=repliques();if(!gCle())return say("Ajoute une clé Gemini dans Profil > Mes API.");if(!l.length)return say("Il manque le script.");
 occupe=true;try{const lots=gLots(l),sons=[],silence=new Uint8Array(12000);for(const[i,lot]of lots.entries()){say("Voix Gemini : "+(i+1)+" / "+lots.length+"…");sons.push(await gDemande(lot),silence)}
 const n=sons.reduce((a,s)=>a+s.length,0);if(d==D()){const{roles}=repliques();for(const x of l)gGarder(x.nom,gVoix(x.nom,roles[x.nom]));save();marques=null;wav=new Blob([entete(n),...sons],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}}
-catch(e){say(e instanceof TypeError?"Pas de connexion à Gemini.":e.message)}occupe=false}
+catch(e){say(e instanceof TypeError?"Pas de connexion à Gemini ("+e.message+").":e.message)}occupe=false}
 let gOuvert=false;
 function gCarte(){const{roles}=repliques(),r=Object.entries(roles),petit="margin:0;min-height:44px;";
 return`<div class="card" style="padding:10px 12px"><button onclick="gGenerer()" style="margin:0">Générer avec Gemini</button><details ${gOuvert||!gCle()?"open":""} ontoggle="gOuvert=this.open"><summary style="padding-top:10px;cursor:pointer;font-weight:800">Voix (${r.length}) et clés (${gCles().length})</summary>${r.map(([n,x],i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</b><select aria-label="Voix de ${esc(n)}" style="${petit}width:45%" onchange="gChoisir(${i},this.value)">${gOptions(gVoix(n,x))}</select><button class="g" aria-label="Écouter la voix de ${esc(n)}" style="${petit}width:48px;flex:none;padding:0" onclick="gEcouter(this)">▶</button></div>`).join("")}<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:22px;height:22px;margin:0;flex:none" ${S.gLigne?"checked":""} onchange="S.gLigne=this.checked;save();draw()"> Réplique par réplique (plus de quota)</label>${S.gLigne?gListe():""}<button class="g" onclick="go('api')" style="margin-top:10px">Clés Gemini : Mes API</button></details></div>`}
@@ -96,7 +96,7 @@ if(b==gBouton&&v==gVoixEnCours){if(!gLecture)return gStop();
 if(gLecture.paused){couper();gIcone(b,"joue");return gLecture.play()}gLecture.pause();return gIcone(b,"repos")}
 gStop();couper();gBouton=b;gVoixEnCours=v;gIcone(b,"charge");const encore=()=>gBouton==b&&gVoixEnCours==v;
 try{const url=await gSon(v);if(!encore())return;const a=new Audio(url);a.onended=()=>gIcone(b,"repos");await a.play();if(!encore())return a.pause();gLecture=a;gIcone(b,"joue")}
-catch(e){if(!encore())return;gStop();say(e instanceof TypeError?"Pas de connexion à Gemini.":e.message)}}
+catch(e){if(!encore())return;gStop();say(e instanceof TypeError?"Pas de connexion à Gemini ("+e.message+").":e.message)}}
 // le lecteur de l’épisode coupe l’essai, et un changement de page aussi
 document.addEventListener("play",gStop,true);
 const drawEcoute=draw;
@@ -111,7 +111,7 @@ if(S.p=="persos")v.querySelectorAll(".card").forEach((c,i)=>{const s=c.querySele
 
 const gListe=()=>gLots(repliques().l).map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span style="flex:1;min-width:0;font-size:14px"><b>${esc(x.l[0].nom)}</b> : ${esc(x.l[0].t)}</span><button class="g" aria-label="Refaire cette réplique" style="margin:0;min-height:44px;width:48px;flex:none;padding:0" onclick="gRefaire(${i})">↻</button></div>`).join("");
 async function gRefaire(i){if(occupe)return;if(!gCle())return say("Ajoute une clé Gemini dans Profil > Mes API.");const lot=gLots(repliques().l)[i];if(!lot)return;occupe=true;let ok=false;
-try{say("Nouvelle prise…");await gDemande(lot,0,true);ok=true}catch(e){say(e instanceof TypeError?"Pas de connexion à Gemini.":e.message)}occupe=false;if(ok)await gGenerer()}
+try{say("Nouvelle prise…");await gDemande(lot,0,true);ok=true}catch(e){say(e instanceof TypeError?"Pas de connexion à Gemini ("+e.message+").":e.message)}occupe=false;if(ok)await gGenerer()}
 
 // 4. bibliothèque d’idées, à l’étape Script (une par créateur)
 const idees=()=>D().biblio||(D().biblio=[]);
