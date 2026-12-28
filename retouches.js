@@ -45,8 +45,12 @@ const corps={contents:[{role:"user",parts:lot.l.map(x=>{const style=(gFiche(x.no
 speechConfig:duo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:noms.map(([n,r])=>({speaker:n,voiceConfig:voix(gVoix(n,r))}))}}:{voiceConfig:voix(essaiVoix||gVoix(...noms[0]))}}};
 const cle=JSON.stringify(corps);if(!refaire){const garde=await gLire(cle);if(garde)return garde}
 for(let essai=0;;essai++){const rep=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":gCle()},body:JSON.stringify(corps)});
-if(rep.status==429&&essai<2){say("Limite gratuite atteinte, nouvel essai dans 30 s…");await new Promise(f=>setTimeout(f,30000));continue}
-if(!rep.ok)throw new Error(rep.status==429?"Quota Gemini épuisé. Réessaie plus tard.":rep.status==400||rep.status==403?"Gemini refuse la demande : vérifie ta clé.":"Erreur Gemini "+rep.status+".");
+const q=gNoter();
+if(rep.status==429){const infos=(await rep.json().catch(()=>({}))).error?.details||[],v=infos.flatMap(x=>x.violations||[])[0],jour=/PerDay/i.test(v?.quotaId||""),s=Math.ceil(parseFloat(infos.find(x=>x.retryDelay)?.retryDelay)||30);
+q.attente=Date.now()+(jour?gAvantMinuit():s)*1000;q.parJour=jour;if(v?.quotaValue)q[jour?"maxJour":"maxMinute"]=+v.quotaValue;localStorage.vyroQuota=JSON.stringify(q);
+if(!jour&&essai<2&&s<=120){say("Limite par minute : nouvel essai dans "+s+" s…");await new Promise(f=>setTimeout(f,s*1000));continue}
+throw new Error("Quota Gemini atteint : attends "+gDuree(jour?gAvantMinuit():s)+". Détails dans Mes API.")}
+if(!rep.ok)throw new Error(rep.status==400||rep.status==403?"Gemini refuse la demande : vérifie ta clé.":"Erreur Gemini "+rep.status+".");
 const b=(await rep.json()).candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;if(!b)throw new Error("Gemini n’a pas renvoyé de son.");
 const o=octets(b);const son=String.fromCharCode(...o.slice(0,4))=="RIFF"?o.slice(44):o;await gEcrire(cle,son);return son}}
 // 3. les sons reçus restent sur le téléphone (150 au plus) : ni quota ni attente après une fermeture
@@ -104,5 +108,17 @@ const carteGags=()=>`<div class="card" style="padding:10px 12px"><details ${gags
 const drawGags=draw;
 draw=function(){drawGags();const v=$("#v");if(S.p=="sp"&&D().n==0&&!D().ed)v.insertAdjacentHTML("beforeend",carteGags());
 if(S.p=="persos"){const t=v.querySelector('textarea[aria-label="Gags passés"]'),b=t?.parentNode.querySelector("b");if(b)b.textContent="Liste noire de gags"}};
+// suivi du quota : Google ne donne pas le reste, on compte les demandes faites par ce téléphone
+const gHeure=()=>Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+const gJour=()=>{const h=gHeure();return h.year+"-"+h.month+"-"+h.day};
+const gAvantMinuit=()=>{const h=gHeure();return 86400-h.hour*3600-h.minute*60-h.second};
+const gDuree=s=>s>=3600?Math.floor(s/3600)+" h "+Math.floor(s%3600/60)+" min":s>=60?Math.floor(s/60)+" min "+s%60+" s":s+" s";
+function gQuota(){let q={};try{q=JSON.parse(localStorage.vyroQuota||"{}")}catch(e){}if(q.jour!=gJour())q={jour:gJour(),n:0,maxJour:q.maxJour,maxMinute:q.maxMinute};return q}
+function gNoter(){const q=gQuota();q.n++;localStorage.vyroQuota=JSON.stringify(q);return q}
+function gSuivi(){const q=gQuota(),s=Math.ceil(((q.attente||0)-Date.now())/1000);
+return`<b>Quota Gemini (voix)</b><p>Demandes aujourd’hui depuis ce téléphone : <b>${q.n}</b>${q.maxJour?" sur "+q.maxJour:""}</p><p>${q.maxJour?"Reste environ : <b>"+(q.parJour&&s>0?0:Math.max(0,q.maxJour-q.n))+"</b>":"Limite pas encore connue : elle s’affiche quand Google la signale."}</p><p>${s>0?"Attends encore <b>"+gDuree(s)+"</b>":"Aucune attente en cours."}</p><p>Remise à zéro du jour dans ${gDuree(gAvantMinuit())}.</p>`}
+const drawQuota=draw;
+draw=function(){drawQuota();if(S.p=="api")$("#v").insertAdjacentHTML("beforeend",`<div class="card" id="gq">${gSuivi()}</div>`+lien("Voir le quota dans AI Studio","https://aistudio.google.com/rate-limit"))};
+setInterval(()=>{const c=$("#gq");if(c)c.innerHTML=gSuivi()},1000);
 // un seul affichage, une fois tout déclaré
 draw();
