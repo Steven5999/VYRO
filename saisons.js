@@ -29,7 +29,8 @@ const FETES=[["Nouvel An",1,1,"Les bonnes résolutions de toute la ville tournen
 function prochaines(maintenant){const auj=new Date(maintenant);auj.setHours(0,0,0,0);
 return FETES.map(([nom,m,j,idee])=>{const date=a=>m?new Date(a,m-1,j):paques(a);let d=date(auj.getFullYear());if(d<auj)d=date(auj.getFullYear()+1);return{nom,idee,jours:Math.round((d-auj)/864e5)}}).filter(f=>f.jours<=60).sort((a,b)=>a.jours-b.jours).slice(0,3)}
 function special(nom){const f=prochaines(Date.now()).find(f=>f.nom===nom);if(!f)return;synchro();vierge();D().script="Épisode spécial "+f.nom+" : "+f.idee;save();go("sp");say("Touche « Écrire l’histoire ».")}
-const carteFetes=()=>{const l=prochaines(Date.now());return l.length?`<div class="card"><b>Épisodes spéciaux</b>${l.map(f=>`<p><b>${f.nom}</b> · ${f.jours?"dans "+f.jours+" j":"aujourd’hui"}<br>${f.idee}</p><button onclick="special('${f.nom}')">Écrire cet épisode</button>`).join("")}</div>`:""};
+let fetesOuvertes=false;
+const carteFetes=()=>{const l=prochaines(Date.now());return l.length?`<div class="card" style="padding:10px 12px"><details ${fetesOuvertes?"open":""} ontoggle="fetesOuvertes=this.open"><summary style="cursor:pointer;font-weight:800">Épisodes spéciaux (${l.length})</summary>${l.map(f=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="flex:1;min-width:0"><b>${f.nom}</b> · ${f.jours?"dans "+f.jours+" j":"aujourd’hui"}</span><button style="margin:0;min-height:44px;width:auto;flex:none;padding:0 14px" onclick="special('${f.nom}')">Écrire</button></div>`).join("")}</details></div>`:""};
 
 // trophées : gagnés une fois, ils restent
 const sommeStats=(h,k)=>h.reduce((a,x)=>a+(+(x.tt_stats||{})[k]||0),0);
