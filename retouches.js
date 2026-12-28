@@ -149,5 +149,9 @@ const c=$("#grand canvas"),g=c.getContext("2d"),n=++apercu,t0=performance.now();
 const image=()=>{if(n!=apercu||!c.isConnected)return;const t=(performance.now()-t0)/1000;dessineOutro(g,c.width,c.height,Math.min(t,DUREE));if(t<DUREE)requestAnimationFrame(image)};image()};
 const retourAvant=retour;
 retour=()=>fermerOutro()||retourAvant();
+// « Mes vidéos » : le téléphone ne calcule que les cartes visibles à l’écran
+document.head.insertAdjacentHTML("beforeend","<style>#v.liste>.card{content-visibility:auto;contain-intrinsic-size:auto 170px}</style>");
+const drawFluide=draw;
+draw=function(){drawFluide();$("#v").classList.toggle("liste",S.p=="videos")};
 // un seul affichage, une fois tout déclaré
 draw();
