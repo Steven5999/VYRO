@@ -71,10 +71,23 @@ const drawVoix=draw;
 draw=function(){drawVoix();if(S.p=="sp"&&D().n==1&&!D().ed&&repliques().l.length){const b=$('#v button[onclick="unParUn()"]');b?.insertAdjacentHTML("beforebegin",gCarte())}};
 
 // Seules Gemini et ElevenLabs restent : plus de voix du téléphone ni de fichiers .pth
-const gSons={};let gLecture=null;
-async function gEcouter(b){const v=b.previousElementSibling.value;if(!gCle())return say("Colle d’abord ta clé Gemini à l’étape Voix.");gLecture?.pause();
-try{if(!gSons[v]){say("Préparation de la voix…");const o=await gDemande({noms:new Map([["ESSAI",0]]),l:[{nom:"ESSAI",t:"Salut ! Voilà à quoi ressemble ma voix dans ton épisode."}]},v);gSons[v]=URL.createObjectURL(new Blob([entete(o.length),o],{type:"audio/wav"}))}
-gLecture=new Audio(gSons[v]);await gLecture.play();say("")}catch(e){say(e instanceof TypeError?"Pas de connexion à Gemini.":e.message)}}
+// un seul essai de voix à la fois : ▶ charge puis joue, ❚❚ met en pause, un autre ▶ coupe le précédent
+document.head.insertAdjacentHTML("beforeend","<style>.charge::after{content:'';display:inline-block;width:18px;height:18px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:middle;animation:gTourne .8s linear infinite}@keyframes gTourne{to{transform:rotate(360deg)}}</style>");
+const gSons={};let gLecture=null,gBouton=null,gVoixEnCours="";
+function gIcone(b,etat){b.classList.toggle("charge",etat=="charge");b.setAttribute("aria-busy",etat=="charge");
+b.textContent=etat=="charge"?"":etat=="joue"?b.dataset.repos.replace("▶","❚❚"):b.dataset.repos}
+function gStop(){gLecture?.pause();gLecture=null;if(gBouton)gIcone(gBouton,"repos");gBouton=null}
+function gSon(v){return gSons[v]||(gSons[v]=gDemande({noms:new Map([["ESSAI",0]]),l:[{nom:"ESSAI",t:"Salut ! Voilà à quoi ressemble ma voix dans ton épisode."}]},v).then(o=>URL.createObjectURL(new Blob([entete(o.length),o],{type:"audio/wav"}))).catch(e=>{delete gSons[v];throw e}))}
+async function gEcouter(b){const v=b.previousElementSibling.value;if(!gCle())return say("Colle d’abord ta clé Gemini à l’étape Voix.");b.dataset.repos||=b.textContent;
+if(b==gBouton&&v==gVoixEnCours){if(!gLecture)return gStop();
+if(gLecture.paused){couper();gIcone(b,"joue");return gLecture.play()}gLecture.pause();return gIcone(b,"repos")}
+gStop();couper();gBouton=b;gVoixEnCours=v;gIcone(b,"charge");const encore=()=>gBouton==b&&gVoixEnCours==v;
+try{const url=await gSon(v);if(!encore())return;const a=new Audio(url);a.onended=()=>gIcone(b,"repos");await a.play();if(!encore())return a.pause();gLecture=a;gIcone(b,"joue")}
+catch(e){if(!encore())return;gStop();say(e instanceof TypeError?"Pas de connexion à Gemini.":e.message)}}
+// le lecteur de l’épisode coupe l’essai, et un changement de page aussi
+document.addEventListener("play",gStop,true);
+const drawEcoute=draw;
+draw=function(){drawEcoute();if(gBouton&&!gBouton.isConnected)gStop()};
 function gFicheVoix(i,v){const p=persos()[i];p.gv=v;delete(D().gemini||{})[p.nom.toUpperCase()];wav=null;save()}
 reglages=()=>"";
 suivant=()=>{D().n=1;go("sp")};
