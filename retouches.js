@@ -8,7 +8,10 @@ const drawAvant=draw;
 draw=function(){if(S.u)reg().outroClaude=false;drawAvant();
 if(S.p=="sp"){const v=$("#v");v.querySelector('button[onclick="eleven()"]')?.remove();
 for(const l of v.querySelectorAll("label"))if(l.textContent.includes("Outro animée par Claude"))l.remove()}
-if(S.p=="profil")$("#v").insertAdjacentHTML("beforeend",cartePhoto())};
+if(S.p=="profil")$("#v").insertAdjacentHTML("beforeend",cartePhoto());
+// accueil : la photo de chaque créateur remplace la silhouette
+if(S.p=="home")for(const b of $("#v").querySelectorAll("button.qui")){const u=["Steven","Ayron"].find(n=>b.getAttribute("onclick")==`entrer('${n}')`),img=u&&S.d[u]?.photo;
+if(img)b.querySelector("span").innerHTML=`<img src="${img}" alt="" style="display:block;width:100%;height:100%;border-radius:50%;object-fit:cover">`}};
 
 // photo de profil, propre à chaque créateur (« text/* » ouvre le sélecteur de tous les fichiers dans l’APK)
 const rond="border-radius:50%;object-fit:cover";
