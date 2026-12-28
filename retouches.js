@@ -25,10 +25,16 @@ ttCarte=(x,i)=>carteAvant(x,i).replace(/<div style="(flex:none;width:54px[^"]*)"
 // lecteur vidéo au format 9:16, sans bandes noires (ombre au lieu d’une bordure : les sous-titres restent calés)
 document.head.insertAdjacentHTML("beforeend","<style>#film{display:block;width:min(100%,36.5625vh)!important;height:auto;max-height:65vh!important;aspect-ratio:9/16;margin:14px auto!important;border-radius:26px!important;box-shadow:0 0 0 4px #fff,0 16px 36px rgba(0,0,40,.45)}</style>");
 
-// Voix Gemini (étape Voix). La clé reste à part, dans ce téléphone seulement
+// Voix Gemini (étape Voix). Les clés (une par ligne) restent à part, dans ce téléphone seulement
 const GVOIX=["Charon","Kore","Puck","Leda","Fenrir","Aoede","Orus","Sulafat","Algenib","Zephyr","Achird","Gacrux","Iapetus","Despina","Enceladus","Laomedeia"];
 const gOptions=c=>GVOIX.map(v=>`<option${v==c?" selected":""}>${v}</option>`).join("");
-const gCle=()=>localStorage.vyroGemini||"";
+const gCles=()=>[...new Set((localStorage.vyroGemini||"").split(/[\s,;]+/).filter(Boolean))];
+const gCle=()=>gCles()[0]||"";
+// une clé au quota est mise en pause, une clé refusée est écartée : la suivante prend le relais
+const gRefusees=new Set();
+function gPauses(){try{return JSON.parse(localStorage.vyroPauses||"{}")}catch(e){return{}}}
+function gPause(k,s){const p=gPauses();p[k]=Date.now()+s*1000;localStorage.vyroPauses=JSON.stringify(p)}
+function gRanger(t){localStorage.vyroGemini=t.trim();gRefusees.clear()}
 const gFiche=nom=>persos().find(p=>p.nom.toUpperCase()===nom);
 const gVoix=(nom,r)=>(D().gemini||{})[nom]||gFiche(nom)?.gv||GVOIX[r%GVOIX.length];
 // chaque personnage d’un épisode rejoint « Mes personnages » avec sa voix (le narrateur n’en est pas un)
@@ -44,13 +50,19 @@ async function gDemande(lot,essaiVoix,refaire){const noms=[...lot.noms],duo=noms
 const corps={contents:[{role:"user",parts:lot.l.map(x=>{const style=(gFiche(x.nom)?.caractere||"").trim(),m={...(duo&&{speaker:x.nom}),...(style&&{style})};return duo||style?{text:x.t,speech_metadata:m}:{text:x.t}})}],generationConfig:{responseModalities:["AUDIO"],responseFormat:{audio:{mimeType:"AUDIO_L16",sampleRate:24000}},
 speechConfig:duo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:noms.map(([n,r])=>({speaker:n,voiceConfig:voix(gVoix(n,r))}))}}:{voiceConfig:voix(essaiVoix||gVoix(...noms[0]))}}};
 const cle=JSON.stringify(corps);if(!refaire){const garde=await gLire(cle);if(garde)return garde}
-for(let essai=0;;essai++){const rep=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":gCle()},body:JSON.stringify(corps)});
+for(let essai=0;;){const p=gPauses(),bonnes=gCles().filter(k=>!gRefusees.has(k)),k=bonnes.find(k=>!(p[k]>Date.now()));
+if(!bonnes.length)throw new Error("Gemini refuse toutes les clés : vérifie-les.");
+if(!k){const s=Math.ceil((Math.min(...bonnes.map(k=>p[k]))-Date.now())/1000);
+if(essai++<2&&s<=120){say("Limite par minute : nouvel essai dans "+s+" s…");await new Promise(f=>setTimeout(f,s*1000));continue}
+throw new Error("Quota Gemini atteint : attends "+gDuree(s)+". Détails dans Mes API.")}
+const rep=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k},body:JSON.stringify(corps)});
 const q=gNoter();
 if(rep.status==429){const infos=(await rep.json().catch(()=>({}))).error?.details||[],v=infos.flatMap(x=>x.violations||[])[0],jour=/PerDay/i.test(v?.quotaId||""),s=Math.ceil(parseFloat(infos.find(x=>x.retryDelay)?.retryDelay)||30);
-q.attente=Date.now()+(jour?gAvantMinuit():s)*1000;q.parJour=jour;if(v?.quotaValue)q[jour?"maxJour":"maxMinute"]=+v.quotaValue;localStorage.vyroQuota=JSON.stringify(q);
-if(!jour&&essai<2&&s<=120){say("Limite par minute : nouvel essai dans "+s+" s…");await new Promise(f=>setTimeout(f,s*1000));continue}
-throw new Error("Quota Gemini atteint : attends "+gDuree(jour?gAvantMinuit():s)+". Détails dans Mes API.")}
-if(!rep.ok)throw new Error(rep.status==400||rep.status==403?"Gemini refuse la demande : vérifie ta clé.":"Erreur Gemini "+rep.status+".");
+if(v?.quotaValue){q[jour?"maxJour":"maxMinute"]=+v.quotaValue;localStorage.vyroQuota=JSON.stringify(q)}
+gPause(k,jour?gAvantMinuit():s);continue}
+if(!rep.ok){const err=rep.status==400?JSON.stringify(await rep.json().catch(()=>({}))):"";
+if(rep.status==401||rep.status==403||/API_KEY|API key/i.test(err)){gRefusees.add(k);continue}
+throw new Error(rep.status==400?"Gemini refuse la demande.":"Erreur Gemini "+rep.status+".")}
 const b=(await rep.json()).candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;if(!b)throw new Error("Gemini n’a pas renvoyé de son.");
 const o=octets(b);const son=String.fromCharCode(...o.slice(0,4))=="RIFF"?o.slice(44):o;await gEcrire(cle,son);return son}}
 // 3. les sons reçus restent sur le téléphone (150 au plus) : ni quota ni attente après une fermeture
@@ -66,7 +78,7 @@ const n=sons.reduce((a,s)=>a+s.length,0);if(d==D()){const{roles}=repliques();for
 catch(e){say(e instanceof TypeError?"Pas de connexion à Gemini.":e.message)}occupe=false}
 let gOuvert=false;
 function gCarte(){const{roles}=repliques(),r=Object.entries(roles),petit="margin:0;min-height:44px;";
-return`<div class="card" style="padding:10px 12px"><button onclick="gGenerer()" style="margin:0">Générer avec Gemini</button><details ${gOuvert||!gCle()?"open":""} ontoggle="gOuvert=this.open"><summary style="padding-top:10px;cursor:pointer;font-weight:800">Voix (${r.length}) et clé</summary>${r.map(([n,x],i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</b><select aria-label="Voix de ${esc(n)}" style="${petit}width:45%" onchange="gChoisir(${i},this.value)">${gOptions(gVoix(n,x))}</select><button class="g" aria-label="Écouter la voix de ${esc(n)}" style="${petit}width:48px;flex:none;padding:0" onclick="gEcouter(this)">▶</button></div>`).join("")}<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:22px;height:22px;margin:0;flex:none" ${S.gLigne?"checked":""} onchange="S.gLigne=this.checked;save();draw()"> Réplique par réplique (plus de quota)</label>${S.gLigne?gListe():""}<input type="password" aria-label="Clé Gemini" placeholder="Clé Gemini (AI Studio)" value="${esc(gCle())}" onchange="localStorage.vyroGemini=this.value.trim()" style="margin-top:10px"></details></div>`}
+return`<div class="card" style="padding:10px 12px"><button onclick="gGenerer()" style="margin:0">Générer avec Gemini</button><details ${gOuvert||!gCle()?"open":""} ontoggle="gOuvert=this.open"><summary style="padding-top:10px;cursor:pointer;font-weight:800">Voix (${r.length}) et clés (${gCles().length})</summary>${r.map(([n,x],i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</b><select aria-label="Voix de ${esc(n)}" style="${petit}width:45%" onchange="gChoisir(${i},this.value)">${gOptions(gVoix(n,x))}</select><button class="g" aria-label="Écouter la voix de ${esc(n)}" style="${petit}width:48px;flex:none;padding:0" onclick="gEcouter(this)">▶</button></div>`).join("")}<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:22px;height:22px;margin:0;flex:none" ${S.gLigne?"checked":""} onchange="S.gLigne=this.checked;save();draw()"> Réplique par réplique (plus de quota)</label>${S.gLigne?gListe():""}<textarea aria-label="Clés Gemini" placeholder="Clés Gemini (AI Studio), une par ligne" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" onchange="gRanger(this.value)" style="margin-top:10px;width:100%;box-sizing:border-box;-webkit-text-security:disc">${esc(localStorage.vyroGemini||"")}</textarea></details></div>`}
 const drawVoix=draw;
 draw=function(){drawVoix();if(S.p=="sp"&&D().n==1&&!D().ed&&repliques().l.length){const b=$('#v button[onclick="unParUn()"]');b?.insertAdjacentHTML("beforebegin",gCarte())}};
 
@@ -128,8 +140,9 @@ const gAvantMinuit=()=>{const h=gHeure();return 86400-h.hour*3600-h.minute*60-h.
 const gDuree=s=>s>=3600?Math.floor(s/3600)+" h "+Math.floor(s%3600/60)+" min":s>=60?Math.floor(s/60)+" min "+s%60+" s":s+" s";
 function gQuota(){let q={};try{q=JSON.parse(localStorage.vyroQuota||"{}")}catch(e){}if(q.jour!=gJour())q={jour:gJour(),n:0,maxJour:q.maxJour,maxMinute:q.maxMinute};return q}
 function gNoter(){const q=gQuota();q.n++;localStorage.vyroQuota=JSON.stringify(q);return q}
-function gSuivi(){const q=gQuota(),s=Math.ceil(((q.attente||0)-Date.now())/1000);
-return`<b>Quota Gemini (voix)</b><p>Demandes aujourd’hui depuis ce téléphone : <b>${q.n}</b>${q.maxJour?" sur "+q.maxJour:""}</p><p>${q.maxJour?"Reste environ : <b>"+(q.parJour&&s>0?0:Math.max(0,q.maxJour-q.n))+"</b>":"Limite pas encore connue : elle s’affiche quand Google la signale."}</p><p>${s>0?"Attends encore <b>"+gDuree(s)+"</b>":"Aucune attente en cours."}</p><p>Remise à zéro du jour dans ${gDuree(gAvantMinuit())}.</p>`}
+function gSuivi(){const q=gQuota(),p=gPauses();
+const l=gCles().map((k,i)=>{const s=Math.ceil(((p[k]||0)-Date.now())/1000);return"<p>Clé "+(i+1)+" (…"+esc(k.slice(-4))+") : <b>"+(gRefusees.has(k)?"refusée":s>0?"attends "+gDuree(s):"prête")+"</b></p>"}).join("");
+return`<b>Quota Gemini (voix)</b><p>Demandes aujourd’hui depuis ce téléphone : <b>${q.n}</b></p><p>${q.maxJour?"Limite par jour et par projet Google : <b>"+q.maxJour+"</b>":"Limite pas encore connue : elle s’affiche quand Google la signale."}</p>${l||"<p>Aucune clé Gemini.</p>"}<p>Remise à zéro du jour dans ${gDuree(gAvantMinuit())}.</p>`}
 const drawQuota=draw;
 draw=function(){drawQuota();if(S.p=="api")$("#v").insertAdjacentHTML("beforeend",`<div class="card" id="gq">${gSuivi()}</div>`+lien("Voir le quota dans AI Studio","https://aistudio.google.com/rate-limit"))};
 setInterval(()=>{const c=$("#gq");if(c)c.innerHTML=gSuivi()},1000);
