@@ -9,7 +9,8 @@ function ttActualiser(u){if(!A||!A.ttStats||Date.now()-(ttDemande[u]||0)<3e5)ret
 function ttRecu(u,s){ttEchec[u]=!s||s.vues===undefined;
 if(s)for(const d of Object.values(S.d))for(const x of d.hist||[])if(x.tt_url===u){if(s.img)x.tt_img=s.img;if(s.vues!==undefined){x.tt_stats=s;x.tt_le=Date.now();ttNoter(x,+s.vues)}}
 save();if(!["INPUT","TEXTAREA"].includes(document.activeElement.tagName))ttRedessine()}
-const ttNombre=n=>n===undefined||n===""?"–":isNaN(n)?esc(n):new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:1}).format(+n);
+const ttCompact=new Intl.NumberFormat("fr-FR",{notation:"compact",maximumFractionDigits:1});
+const ttNombre=n=>n===undefined||n===""?"–":isNaN(n)?esc(n):ttCompact.format(+n);
 function ttVoir(i){const u=D().hist[i].tt_url;if(A)A.app("",u);else window.open(u,"_blank","noopener")}
 // suivi : une mesure de vues par jour (les 30 dernières), pour afficher la progression
 const ttJour=t=>new Date(t).toLocaleDateString("sv");

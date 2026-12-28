@@ -6,8 +6,8 @@ let requete="";
 function chercher(v){requete=v;const mots=net(v).split(/\s+/).filter(Boolean);let n=0;
 document.querySelectorAll("[data-q]").forEach(c=>{const ok=mots.every(m=>c.dataset.q.includes(m));c.hidden=!ok;if(ok)n++});
 const r=$("#trouve");if(r)r.textContent=mots.length?(n?n+" vidéo(s)":"Aucune vidéo trouvée."):""}
-const carteCherche=ttCarte;
-ttCarte=(x,i)=>{const d=new Date(x.at),q=net([x.t,x.titre,(x.etat||{}).script||x.s,d.toLocaleDateString("fr-FR"),d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})].join(" "));
+const carteCherche=ttCarte,jourCourt=format(),jourLong=format({weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ttCarte=(x,i)=>{const d=new Date(x.at),q=net([x.t,x.titre,(x.etat||{}).script||x.s,jourCourt(d),jourLong(d)].join(" "));
 return`<div data-q="${esc(q)}">${carteCherche(x,i)}</div>`};
 const pageCherche=pageVideos;
 pageVideos=()=>{const h=pageCherche();if(!(D().hist||[]).length)return h;setTimeout(()=>chercher(requete));

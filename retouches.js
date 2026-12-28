@@ -133,5 +133,25 @@ return`<b>Quota Gemini (voix)</b><p>Demandes aujourd’hui depuis ce téléphone
 const drawQuota=draw;
 draw=function(){drawQuota();if(S.p=="api")$("#v").insertAdjacentHTML("beforeend",`<div class="card" id="gq">${gSuivi()}</div>`+lien("Voir le quota dans AI Studio","https://aistudio.google.com/rate-limit"))};
 setInterval(()=>{const c=$("#gq");if(c)c.innerHTML=gSuivi()},1000);
+// étape Édition : chaque catégorie repliée, et la photo de profil comme miniature de la vidéo
+const edOuvertes=new Set();
+const drawEdition=draw;
+draw=function(){fermerOutro();drawEdition();if(S.p!="sp"||D().n!=2||!D().ed)return;const v=$("#v"),film=$("#film");
+if(film&&D().photo)film.poster=D().photo;
+v.querySelectorAll(":scope>.card").forEach(c=>{const b=c.querySelector(":scope>b"),nom=b?b.textContent:c.querySelector("input[type=range]")?"Volume et fondus":"";if(!nom)return;
+const d=document.createElement("details"),t=document.createElement("summary");b?.remove();t.textContent=nom;t.style.cssText="font-weight:800;cursor:pointer;min-height:28px";
+d.append(t,...c.childNodes);d.open=edOuvertes.has(nom);d.ontoggle=()=>d.open?edOuvertes.add(nom):edOuvertes.delete(nom);c.style.padding="10px 14px";c.style.marginTop="8px";c.append(d)})};
+// « Voir l’outro » l’affiche en grand par-dessus l’écran ; toucher pour fermer
+function fermerOutro(){const o=$("#grand");if(!o)return false;apercu++;o.remove();return true}
+voirOutro=async()=>{fermerOutro();await document.fonts.load("40px Luckiest");
+document.body.insertAdjacentHTML("beforeend",`<div id="grand" role="dialog" aria-label="Outro" onclick="fermerOutro()" style="position:fixed;inset:0;z-index:99;background:rgba(0,0,30,.92);display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;color:#fff"><canvas width="540" height="960" style="width:min(94vw,48vh);aspect-ratio:9/16;border-radius:18px"></canvas><span>Toucher pour fermer</span></div>`);
+const c=$("#grand canvas"),g=c.getContext("2d"),n=++apercu,t0=performance.now();
+const image=()=>{if(n!=apercu||!c.isConnected)return;const t=(performance.now()-t0)/1000;dessineOutro(g,c.width,c.height,Math.min(t,DUREE));if(t<DUREE)requestAnimationFrame(image)};image()};
+const retourAvant=retour;
+retour=()=>fermerOutro()||retourAvant();
+// « Mes vidéos » : le téléphone ne calcule que les cartes visibles à l’écran
+document.head.insertAdjacentHTML("beforeend","<style>#v.liste>.card{content-visibility:auto;contain-intrinsic-size:auto 170px}</style>");
+const drawFluide=draw;
+draw=function(){drawFluide();$("#v").classList.toggle("liste",S.p=="videos")};
 // un seul affichage, une fois tout déclaré
 draw();
