@@ -6,8 +6,7 @@ video=()=>ayron()?videoAvant().replace("peau jaune","peau jaune poussin"):videoA
 
 const drawAvant=draw;
 draw=function(){if(S.u)reg().outroClaude=false;drawAvant();
-if(S.p=="sp"){const v=$("#v");v.querySelector('button[onclick="eleven()"]')?.remove();
-for(const l of v.querySelectorAll("label"))if(l.textContent.includes("Outro animée par Claude"))l.remove()}
+if(S.p=="sp"){const v=$("#v");for(const l of v.querySelectorAll("label"))if(l.textContent.includes("Outro animée par Claude"))l.remove()}
 if(S.p=="profil")$("#v").insertAdjacentHTML("beforeend",cartePhoto());
 // accueil : la photo de chaque créateur remplace la silhouette
 if(S.p=="home")for(const b of $("#v").querySelectorAll("button.qui")){const u=["Steven","Ayron"].find(n=>b.getAttribute("onclick")==`entrer('${n}')`),img=u&&S.d[u]?.photo;
@@ -30,16 +29,19 @@ draw();
 // Voix Gemini (étape Voix). La clé reste à part, dans ce téléphone seulement
 const GVOIX=["Charon","Kore","Puck","Leda","Fenrir","Aoede","Orus","Sulafat","Algenib","Zephyr","Achird","Gacrux","Iapetus","Despina","Enceladus","Laomedeia"];
 const gCle=()=>localStorage.vyroGemini||"";
-const gVoix=(nom,r)=>(D().gemini||{})[nom]||GVOIX[r%GVOIX.length];
-function gChoisir(i,v){const n=Object.keys(repliques().roles)[i];(D().gemini||(D().gemini={}))[n]=v;save()}
+const gFiche=nom=>persos().find(p=>p.nom.toUpperCase()===nom);
+const gVoix=(nom,r)=>(D().gemini||{})[nom]||gFiche(nom)?.gv||GVOIX[r%GVOIX.length];
+// chaque personnage d’un épisode rejoint « Mes personnages » avec sa voix (le narrateur n’en est pas un)
+function gGarder(nom,v){if(nom=="NARRATEUR")return;let p=gFiche(nom);if(!p)persos().push(p={nom:nom[0]+nom.slice(1).toLowerCase(),caractere:"",voix:""});p.gv=v}
+function gChoisir(i,v){const n=Object.keys(repliques().roles)[i];(D().gemini||(D().gemini={}))[n]=v;gGarder(n,v);save()}
 const gBalises={laughs:"<laugh>",sighs:"<sigh>",whispers:"<whispers>",shouts:"<shout>",gasps:"<gasp>",crying:"<cry>","clears throat":"<throat-clearing>"};
 const gTexte=t=>t.replace(/\[([^\]]*)\]/g,(_,b)=>gBalises[b.toLowerCase()]||"").trim();
 // répliques qui se suivent, deux personnages au plus par demande : moins de demandes sur le quota gratuit
 function gLots(l){const lots=[];for(const x of l){const t=gTexte(x.t);if(!t)continue;let c=lots[lots.length-1];
 if(!c||(!c.noms.has(x.nom)&&c.noms.size>1)||c.taille+t.length>1500)lots.push(c={noms:new Map(),l:[],taille:0});c.noms.set(x.nom,x.r);c.l.push({nom:x.nom,t});c.taille+=t.length}return lots}
-async function gDemande(lot){const noms=[...lot.noms],duo=noms.length>1,voix=v=>({prebuiltVoiceConfig:{voiceName:v}});
+async function gDemande(lot,essaiVoix){const noms=[...lot.noms],duo=noms.length>1,voix=v=>({prebuiltVoiceConfig:{voiceName:v}});
 const corps={contents:[{role:"user",parts:lot.l.map(x=>duo?{text:x.t,speech_metadata:{speaker:x.nom}}:{text:x.t})}],generationConfig:{responseModalities:["AUDIO"],responseFormat:{audio:{mimeType:"AUDIO_L16",sampleRate:24000}},
-speechConfig:duo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:noms.map(([n,r])=>({speaker:n,voiceConfig:voix(gVoix(n,r))}))}}:{voiceConfig:voix(gVoix(...noms[0]))}}};
+speechConfig:duo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:noms.map(([n,r])=>({speaker:n,voiceConfig:voix(gVoix(n,r))}))}}:{voiceConfig:voix(essaiVoix||gVoix(...noms[0]))}}};
 for(let essai=0;;essai++){const rep=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":gCle()},body:JSON.stringify(corps)});
 if(rep.status==429&&essai<2){say("Limite gratuite atteinte, nouvel essai dans 30 s…");await new Promise(f=>setTimeout(f,30000));continue}
 if(!rep.ok)throw new Error(rep.status==429?"Quota Gemini épuisé. Réessaie plus tard.":rep.status==400||rep.status==403?"Gemini refuse la demande : vérifie ta clé.":"Erreur Gemini "+rep.status+".");
@@ -47,9 +49,24 @@ const b=(await rep.json()).candidates?.[0]?.content?.parts?.[0]?.inlineData?.dat
 const o=octets(b);return String.fromCharCode(...o.slice(0,4))=="RIFF"?o.slice(44):o}}
 async function gGenerer(){if(occupe)return;const d=D(),{l}=repliques();if(!gCle())return say("Colle d’abord ta clé Gemini.");if(!l.length)return say("Il manque le script.");
 occupe=true;try{const lots=gLots(l),sons=[],silence=new Uint8Array(12000);for(const[i,lot]of lots.entries()){say("Voix Gemini : "+(i+1)+" / "+lots.length+"…");sons.push(await gDemande(lot),silence)}
-const n=sons.reduce((a,s)=>a+s.length,0);if(d==D()){marques=null;wav=new Blob([entete(n),...sons],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}}
+const n=sons.reduce((a,s)=>a+s.length,0);if(d==D()){const{roles}=repliques();for(const x of l)gGarder(x.nom,gVoix(x.nom,roles[x.nom]));save();marques=null;wav=new Blob([entete(n),...sons],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}}
 catch(e){say(e instanceof TypeError?"Pas de connexion à Gemini.":e.message)}occupe=false}
-function gCarte(){const{roles}=repliques();return`<div class="card"><b>Voix Gemini</b><input type="password" aria-label="Clé Gemini" placeholder="Clé Gemini (AI Studio)" value="${esc(gCle())}" onchange="localStorage.vyroGemini=this.value.trim()">${Object.entries(roles).map(([n,r],i)=>`<p>${esc(n)}</p><select aria-label="Voix de ${esc(n)}" onchange="gChoisir(${i},this.value)">${GVOIX.map(v=>`<option${v==gVoix(n,r)?" selected":""}>${v}</option>`).join("")}</select>`).join("")}<button onclick="gGenerer()">Générer avec Gemini</button></div>`}
+function gCarte(){const{roles}=repliques();return`<div class="card"><b>Voix Gemini</b><input type="password" aria-label="Clé Gemini" placeholder="Clé Gemini (AI Studio)" value="${esc(gCle())}" onchange="localStorage.vyroGemini=this.value.trim()">${Object.entries(roles).map(([n,r],i)=>`<p>${esc(n)}</p><select aria-label="Voix de ${esc(n)}" onchange="gChoisir(${i},this.value)">${gOptions(gVoix(n,r))}</select><button class="g" onclick="gEcouter(this)">▶ Écouter la voix</button>`).join("")}<button onclick="gGenerer()">Générer avec Gemini</button></div>`}
 const drawVoix=draw;
-draw=function(){drawVoix();if(S.p=="sp"&&D().n==1&&!D().ed&&repliques().l.length){const b=$('#v button[onclick="gratuit()"]');b?.insertAdjacentHTML("beforebegin",gCarte())}};
+draw=function(){drawVoix();if(S.p=="sp"&&D().n==1&&!D().ed&&repliques().l.length){const b=$('#v button[onclick="unParUn()"]');b?.insertAdjacentHTML("beforebegin",gCarte())}};
+draw();
+
+// Seules Gemini et ElevenLabs restent : plus de voix du téléphone ni de fichiers .pth
+const gOptions=c=>GVOIX.map(v=>`<option${v==c?" selected":""}>${v}</option>`).join("");
+const gSons={};let gLecture=null;
+async function gEcouter(b){const v=b.previousElementSibling.value;if(!gCle())return say("Colle d’abord ta clé Gemini à l’étape Voix.");gLecture?.pause();
+try{if(!gSons[v]){say("Préparation de la voix…");const o=await gDemande({noms:new Map([["ESSAI",0]]),l:[{nom:"ESSAI",t:"Salut ! Voilà à quoi ressemble ma voix dans ton épisode."}]},v);gSons[v]=URL.createObjectURL(new Blob([entete(o.length),o],{type:"audio/wav"}))}
+gLecture=new Audio(gSons[v]);await gLecture.play();say("")}catch(e){say(e instanceof TypeError?"Pas de connexion à Gemini.":e.message)}}
+function gFicheVoix(i,v){const p=persos()[i];p.gv=v;delete(D().gemini||{})[p.nom.toUpperCase()];wav=null;save()}
+reglages=()=>"";
+suivant=()=>{D().n=1;go("sp")};
+const drawSeules=draw;
+draw=function(){drawSeules();const v=$("#v");
+v.querySelectorAll('button[onclick="gratuit()"],button[onclick="go(\'voix\')"]').forEach(b=>b.remove());
+if(S.p=="persos")v.querySelectorAll(".card").forEach((c,i)=>{const s=c.querySelector("select"),p=persos()[i];if(s&&p)s.outerHTML=`<select aria-label="Voix Gemini" onchange="gFicheVoix(${i},this.value)">${gOptions(p.gv||gVoix(p.nom.toUpperCase(),i+1))}</select><button class="g" onclick="gEcouter(this)">▶ Écouter la voix</button>`})};
 draw();
