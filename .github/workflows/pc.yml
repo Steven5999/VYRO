@@ -1,0 +1,32 @@
+name: PC
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  pc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire et publier
+        shell: bash
+        run: |
+          set -e
+          : "${PROMPT:?secret PROMPT manquant}"
+          eval "$(sed -n '/^mkdir -p out/,/^python3/p' build.sh | sed 's/^python3 /python /')"
+          cp pc-main.js out/assets/main.js
+          CODE=$((GITHUB_RUN_NUMBER+10))
+          echo "$CODE" > out/assets/version.txt
+          cp out/assets/version.txt out/version.txt
+          cd out/assets
+          echo '{"name":"vyro","productName":"VYRO","version":"1.0.0","main":"main.js","author":"Steven","devDependencies":{"electron":"38.0.0"},"build":{"appId":"com.vyro.pc","asar":true,"files":["**/*"],"directories":{"output":"../dist"},"win":{"target":"portable"},"portable":{"artifactName":"VYRO-PC.exe"}}}' > package.json
+          npm install
+          npx --yes electron-builder@26.0.12 --win --publish never
+          cd ../..
+          gh release view pc-main >/dev/null 2>&1 || gh release create pc-main --title "VYRO PC" --notes "Version Windows" --latest=false
+          gh release upload pc-main out/dist/VYRO-PC.exe out/version.txt --clobber
+        env:
+          PROMPT: ${{ secrets.PROMPT }}
+          DRIVE: ${{ secrets.DRIVE_URL }}
+          GH_TOKEN: ${{ github.token }}
