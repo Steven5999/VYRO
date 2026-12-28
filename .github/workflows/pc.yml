@@ -16,11 +16,12 @@ jobs:
           : "${PROMPT:?secret PROMPT manquant}"
           eval "$(tr -d '\r' < build.sh | sed -n '/^mkdir -p out/,/^python3/p' | sed 's/^python3 /python /')"
           cp pc-main.js out/assets/main.js
+          cp pc-preload.js out/assets/preload.js
           CODE=$((GITHUB_RUN_NUMBER+10))
           echo "$CODE" > out/assets/version.txt
           cp out/assets/version.txt out/version.txt
           cd out/assets
-          echo '{"name":"vyro","productName":"VYRO","version":"1.0.0","main":"main.js","author":"Steven","devDependencies":{"electron":"38.0.0"},"build":{"appId":"com.vyro.pc","asar":true,"files":["**/*"],"directories":{"output":"../dist"},"win":{"target":"portable"},"portable":{"artifactName":"VYRO-PC.exe"}}}' > package.json
+          echo '{"name":"vyro","productName":"VYRO","version":"1.0.0","main":"main.js","author":"Steven","dependencies":{"ffmpeg-static":"5.2.0"},"devDependencies":{"electron":"38.0.0"},"build":{"appId":"com.vyro.pc","asar":true,"asarUnpack":["node_modules/ffmpeg-static/**"],"files":["**/*"],"directories":{"output":"../dist"},"win":{"target":"portable"},"portable":{"artifactName":"VYRO-PC.exe"}}}' > package.json
           npm install
           npx --yes electron-builder@26.0.12 --win --publish never
           cd ../..
