@@ -47,6 +47,12 @@ class Api {
   for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);String k=o.optString("cle");
    try{r.put(new JSONObject().put("nom",o.optString("nom")).put("modele",o.optString("modele")).put("fin",k.length()>8?k.substring(k.length()-4):"").put("attente",attente(o)));}catch(JSONException e){}}
   return r.toString();}
+ /** Les clés Gemini de Mes API, pour les voix. */
+ static String clesGemini(Context c){
+  JSONArray a=lire(c),r=new JSONArray();
+  for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);
+   if(o.optString("url").startsWith("https://generativelanguage.googleapis.com/"))r.put(o.optString("cle"));}
+  return r.toString();}
  static String demander(JSONObject api,String consigne)throws Exception{
   HttpURLConnection h=(HttpURLConnection)new URL(api.getString("url")).openConnection();
   try{

@@ -137,6 +137,7 @@ public class Main extends Activity {
   try{startActivity(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,t).setPackage("com.openai.chatgpt"));}
   catch(Exception e){app("","https://chatgpt.com");}}
  @JavascriptInterface public String apis(){return Api.publique(this);}
+ @JavascriptInterface public String clesGemini(){return Api.clesGemini(this);}
  @JavascriptInterface public boolean ajouterApi(String nom,String url,String modele,String cle){return Api.ajouter(this,nom,url,modele,cle);}
  @JavascriptInterface public void changerApi(int i,boolean monter){Api.changer(this,i,monter);}
  static String temps(long s){return s>=3600?s/3600+" h "+s%3600/60+" min":s>=60?s/60+" min "+s%60+" s":s+" s";}

@@ -96,6 +96,7 @@ const actions={
 actions.chatgptTexte=actions.chatgpt;
 const sync={
  paste:()=>clipboard.readText().trim(),
+ clesGemini:()=>q(lire("api.json",[]).filter(a=>a.url.startsWith("https://generativelanguage.googleapis.com/")).map(a=>a.cle)),
  apis:()=>q(lire("api.json",[]).map(a=>({nom:a.nom,modele:a.modele,fin:a.cle.length>8?a.cle.slice(-4):"",attente:attente(a)}))),
  ajouterApi:(nom,url,modele,cle)=>{[url,modele,cle]=[url,modele,cle].map(s=>s.trim());if(!url.startsWith("https://")||!modele||!cle)return false;
   ecrire("api.json",[...lire("api.json",[]),{nom:nom.trim()||modele,url,modele,cle}]);return true}};
