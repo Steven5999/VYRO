@@ -14,7 +14,7 @@ jobs:
         run: |
           set -e
           : "${PROMPT:?secret PROMPT manquant}"
-          eval "$(sed -n '/^mkdir -p out/,/^python3/p' build.sh | sed 's/^python3 /python /')"
+          eval "$(tr -d '\r' < build.sh | sed -n '/^mkdir -p out/,/^python3/p' | sed 's/^python3 /python /')"
           cp pc-main.js out/assets/main.js
           CODE=$((GITHUB_RUN_NUMBER+10))
           echo "$CODE" > out/assets/version.txt
@@ -27,6 +27,7 @@ jobs:
           gh release view pc-main >/dev/null 2>&1 || gh release create pc-main --title "VYRO PC" --notes "Version Windows" --latest=false
           gh release upload pc-main out/dist/VYRO-PC.exe out/version.txt --clobber
         env:
+          PYTHONUTF8: "1"
           PROMPT: ${{ secrets.PROMPT }}
           DRIVE: ${{ secrets.DRIVE_URL }}
           GH_TOKEN: ${{ github.token }}
