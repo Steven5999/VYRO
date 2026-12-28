@@ -18,4 +18,3 @@ let bilanOuvert=false;
 const pageSuivi=pageVideos;
 pageVideos=()=>{for(const u of["Steven","Ayron"])for(const x of videosDe(u))if(x.tt_url)ttActualiser(x.tt_url);
 return pageSuivi().replace("</h1>",`</h1><details class="card" style="padding:12px;border-radius:18px" ${bilanOuvert?"open":""} ontoggle="bilanOuvert=this.open"><summary style="font-weight:800;cursor:pointer">Bilan</summary>${objectif()+meilleureHeure()+comparaison()}</details>`)};
-draw();
