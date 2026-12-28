@@ -30,24 +30,14 @@ public class Main extends Activity {
   int neuf=Integer.parseInt(new String(read(new URL(base()+"version.txt").openStream()),"UTF-8").trim());
   if(neuf>getPackageManager().getPackageInfo(getPackageName(),0).versionCode)js("dispo("+neuf+")");
  }catch(Exception e){}}}).start();}
- @JavascriptInterface public void maj(){new Thread(new Runnable(){public void run(){installer();}}).start();}
- void installer(){try{
-  String base=base();
-  android.content.pm.PackageInstaller p=getPackageManager().getPackageInstaller();
-  int id=p.createSession(new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL));
-  android.content.pm.PackageInstaller.Session s=p.openSession(id);
-  InputStream in=new URL(base+"VYRO.apk").openStream();OutputStream o=s.openWrite("apk",0,-1);
-  byte[] b=new byte[65536];int n;while((n=in.read(b))>0)o.write(b,0,n);s.fsync(o);o.close();in.close();
-  int flags=android.os.Build.VERSION.SDK_INT>=31?0x02000000:0;
-  s.commit(android.app.PendingIntent.getActivity(this,id,new Intent(this,Main.class).setAction("maj"),flags).getIntentSender());
- }catch(Exception e){js("etatMaj('Téléchargement impossible. Réessaie.')");}}
+ /** La mise à jour passe par le navigateur : l'appli n'installe rien elle-même. */
+ @JavascriptInterface public void maj(){runOnUiThread(new Runnable(){public void run(){try{
+  startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(base()+"VYRO.apk")));
+  js("etatMaj('Ouvre VYRO.apk dans tes téléchargements.')");
+ }catch(Exception e){js("etatMaj('Ouverture impossible. Réessaie.')");}}});}
  protected void onNewIntent(Intent i){super.onNewIntent(i);
   if(publier(i))return;
-  if(Intent.ACTION_SEND.equals(i.getAction())){String t=i.getStringExtra(Intent.EXTRA_TEXT);if(t!=null)js("recu("+org.json.JSONObject.quote(t)+")");return;}
-  if(!"maj".equals(i.getAction()))return;
-  int s=i.getIntExtra("android.content.pm.extra.STATUS",0);
-  if(s==-1){js("etatMaj('Confirme l\\'installation.')");startActivity((Intent)i.getParcelableExtra(Intent.EXTRA_INTENT));}
-  else if(s!=0)js("etatMaj('Installation annulée ou refusée. Réessaie.')");}
+  if(Intent.ACTION_SEND.equals(i.getAction())){String t=i.getStringExtra(Intent.EXTRA_TEXT);if(t!=null)js("recu("+org.json.JSONObject.quote(t)+")");return;}}
  static byte[] read(InputStream in)throws IOException{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))>0)o.write(b,0,n);in.close();return o.toByteArray();}
  @JavascriptInterface public void copy(String t){((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("vyro",t));}
  @JavascriptInterface public void app(String pkg,String url){
