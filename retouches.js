@@ -42,11 +42,14 @@ if(!c||(!c.noms.has(x.nom)&&c.noms.size>1)||c.taille+t.length>1500)lots.push(c={
 async function gDemande(lot,essaiVoix){const noms=[...lot.noms],duo=noms.length>1,voix=v=>({prebuiltVoiceConfig:{voiceName:v}});
 const corps={contents:[{role:"user",parts:lot.l.map(x=>duo?{text:x.t,speech_metadata:{speaker:x.nom}}:{text:x.t})}],generationConfig:{responseModalities:["AUDIO"],responseFormat:{audio:{mimeType:"AUDIO_L16",sampleRate:24000}},
 speechConfig:duo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:noms.map(([n,r])=>({speaker:n,voiceConfig:voix(gVoix(n,r))}))}}:{voiceConfig:voix(essaiVoix||gVoix(...noms[0]))}}};
+const cle=JSON.stringify(corps);if(gCache.has(cle))return gCache.get(cle);
 for(let essai=0;;essai++){const rep=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":gCle()},body:JSON.stringify(corps)});
 if(rep.status==429&&essai<2){say("Limite gratuite atteinte, nouvel essai dans 30 s…");await new Promise(f=>setTimeout(f,30000));continue}
 if(!rep.ok)throw new Error(rep.status==429?"Quota Gemini épuisé. Réessaie plus tard.":rep.status==400||rep.status==403?"Gemini refuse la demande : vérifie ta clé.":"Erreur Gemini "+rep.status+".");
 const b=(await rep.json()).candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;if(!b)throw new Error("Gemini n’a pas renvoyé de son.");
-const o=octets(b);return String.fromCharCode(...o.slice(0,4))=="RIFF"?o.slice(44):o}}
+const o=octets(b);const son=String.fromCharCode(...o.slice(0,4))=="RIFF"?o.slice(44):o;gCache.set(cle,son);return son}}
+// morceaux déjà reçus : après un quota atteint, on reprend sans les redemander (tant que l’appli reste ouverte)
+const gCache=new Map();
 async function gGenerer(){if(occupe)return;const d=D(),{l}=repliques();if(!gCle())return say("Colle d’abord ta clé Gemini.");if(!l.length)return say("Il manque le script.");
 occupe=true;try{const lots=gLots(l),sons=[],silence=new Uint8Array(12000);for(const[i,lot]of lots.entries()){say("Voix Gemini : "+(i+1)+" / "+lots.length+"…");sons.push(await gDemande(lot),silence)}
 const n=sons.reduce((a,s)=>a+s.length,0);if(d==D()){const{roles}=repliques();for(const x of l)gGarder(x.nom,gVoix(x.nom,roles[x.nom]));save();marques=null;wav=new Blob([entete(n),...sons],{type:"audio/wav"});if(S.p=="sp")draw();say("Voix prêtes. Écoute-les.")}}

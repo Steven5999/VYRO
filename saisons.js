@@ -32,10 +32,10 @@ function special(nom){const f=prochaines(Date.now()).find(f=>f.nom===nom);if(!f)
 const carteFetes=()=>{const l=prochaines(Date.now());return l.length?`<div class="card"><b>Épisodes spéciaux</b>${l.map(f=>`<p><b>${f.nom}</b> · ${f.jours?"dans "+f.jours+" j":"aujourd’hui"}<br>${f.idee}</p><button onclick="special('${f.nom}')">Écrire cet épisode</button>`).join("")}</div>`:""};
 
 // trophées : gagnés une fois, ils restent
-const somme=(h,k)=>h.reduce((a,x)=>a+(+(x.tt_stats||{})[k]||0),0);
+const sommeStats=(h,k)=>h.reduce((a,x)=>a+(+(x.tt_stats||{})[k]||0),0);
 const TROPHEES=[["ep1","🎬","Premier épisode",h=>h.length,1],["ep10","📺","10 épisodes",h=>h.length,10],["ep50","🏆","50 épisodes",h=>h.length,50],
-["v1k","👀","1 000 vues",h=>somme(h,"vues"),1e3],["v10k","🚀","10 000 vues",h=>somme(h,"vues"),1e4],["v100k","🌟","100 000 vues",h=>somme(h,"vues"),1e5],
-["l100","❤️","100 j’aime",h=>somme(h,"likes"),100],["p2","🔁","Première partie 2",h=>h.filter(x=>(x.etat||{}).partie).length,1]];
+["v1k","👀","1 000 vues",h=>sommeStats(h,"vues"),1e3],["v10k","🚀","10 000 vues",h=>sommeStats(h,"vues"),1e4],["v100k","🌟","100 000 vues",h=>sommeStats(h,"vues"),1e5],
+["l100","❤️","100 j’aime",h=>sommeStats(h,"likes"),100],["p2","🔁","Première partie 2",h=>h.filter(x=>(x.etat||{}).partie).length,1]];
 function carteTrophees(){const d=D(),g=d.trophees||(d.trophees={}),h=d.hist||[];let neuf=false;
 const l=TROPHEES.map(([id,icone,nom,compte,but])=>{const n=compte(h);if(n>=but&&!g[id]){g[id]=Date.now();neuf=true}
 return`<p style="opacity:${g[id]?1:.45}">${g[id]?icone:"🔒"} <b>${nom}</b>${g[id]?"":" · "+Math.min(n,but).toLocaleString("fr-FR")+" / "+but.toLocaleString("fr-FR")}</p>`}).join("");
