@@ -65,4 +65,4 @@ draw=function(){ptDraw();if(S.p=="profil")$("#v").insertAdjacentHTML("beforeend"
 
 setInterval(ptSynchro,6e4);
 document.addEventListener("visibilitychange",ptSynchro);
-draw();ptSynchro();
+ptSynchro();

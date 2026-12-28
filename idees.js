@@ -43,4 +43,3 @@ const paquet0=ptPaquet,fusion0=ptFusion;
 ptPaquet=()=>{const p=paquet0();p.autres=autres();for(const u of CREATEURS){const d=S.d[u]||{};p.d[u].gags=d.gags||"";p.d[u].gagsLe=d.gagsLe||0}return p};
 ptFusion=p=>{let change=fusion0(p);for(const u of CREATEURS){const r=(p.d||{})[u];if(r&&r.gagsLe>(ptDe(u).gagsLe||0)){ptDe(u).gags=r.gags;ptDe(u).gagsLe=r.gagsLe;change=true}}
 for(const q of p.autres||[])if(!autres().some(x=>x.tt_url===q.tt_url)){autres().push({...q});change=true}return change};
-draw();

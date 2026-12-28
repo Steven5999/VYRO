@@ -47,4 +47,3 @@ return`<div class="card" style="padding:10px 12px;border-radius:18px"><div style
 pageVideos=()=>{const h=D().hist||[],titre=`<h1 style="font-size:30px">Mes <b>vidéos</b></h1>`;if(!h.length)return titre+`<p>Tes épisodes apparaîtront ici automatiquement.</p>`;
 const l=h.map((x,i)=>[x,i]);if(S.tri=="vues")l.sort((a,b)=>ttVues(b[0])-ttVues(a[0]));
 return titre+ttTotaux(h)+ttCalendrier(h)+`<select aria-label="Trier les vidéos" onchange="ttTrier(this.value)"><option value="">Plus récentes</option><option value="vues"${S.tri=="vues"?" selected":""}>Plus vues</option></select>`+l.map(([x,i])=>ttCarte(x,i)).join("")};
-draw();

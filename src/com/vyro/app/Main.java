@@ -4,6 +4,7 @@ import android.content.*;import android.net.Uri;import java.io.*;import java.net
 public class Main extends Activity {
  WebView w;
  public void onCreate(Bundle b){super.onCreate(b);
+  menage();
   w=new WebView(this);w.getSettings().setJavaScriptEnabled(true);w.getSettings().setDomStorageEnabled(true);w.getSettings().setMediaPlaybackRequiresUserGesture(false);
   w.addJavascriptInterface(this,"Android");
   w.setWebChromeClient(new WebChromeClient(){public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){
@@ -20,6 +21,9 @@ public class Main extends Activity {
   if(t==null)t=getPackageManager().getLaunchIntentForPackage("com.ss.android.ugc.trill");
   if(t!=null)startActivity(t);
   i.setAction(null);return true;}
+ void menage(){new Thread(new Runnable(){public void run(){
+  File[] l=getFilesDir().listFiles();if(l!=null)for(File f:l)if(f.getName().endsWith(".onnx")||f.getName().equals("parole.tmp"))f.delete();
+  File[] c=new File(getCacheDir(),"voix").listFiles();if(c!=null)for(File f:c)f.delete();}}).start();}
  void js(final String s){runOnUiThread(new Runnable(){public void run(){w.evaluateJavascript(s,null);}});}
  String base()throws IOException{return "https://github.com/Steven5999/VYRO/releases/download/apk-"+new String(read(getAssets().open("branch.txt")),"UTF-8").trim()+"/";}
  @JavascriptInterface public void chercher(){new Thread(new Runnable(){public void run(){try{
@@ -98,49 +102,14 @@ public class Main extends Activity {
    if(checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},20);}});}
   Cap.suivre(getApplicationContext(),liste);}
  @JavascriptInterface public void rappels(String liste){Rappel.programmer(getApplicationContext(),liste);}
- static final String PAROLE="https://huggingface.co/TigreGotico/voiceclonnx-rvc/resolve/main/contentvec_768l12.onnx";
- synchronized File preparer(String id)throws IOException{
-  File m=new File(getFilesDir(),id+".onnx"),p=new File(getFilesDir(),id+".pth");
-  if(!m.exists()){if(!p.exists())throw new Pth.Refus("Choisis de nouveau le fichier .pth de cette voix.");
-   Pth.convertir(p,getAssets().open("moule.bin"),getAssets().open("moule.txt"),m);}
-  return m;}
- synchronized File modeleParole()throws IOException{
-  File f=new File(getFilesDir(),"parole32.onnx");if(f.exists())return f;
-  File tmp=new File(getFilesDir(),"parole.tmp");
-  HttpURLConnection c=(HttpURLConnection)new URL(PAROLE).openConnection();c.setConnectTimeout(30000);c.setReadTimeout(60000);
-  if(c.getResponseCode()!=200)throw new Pth.Refus("Téléchargement du modèle de parole impossible.");
-  long total=c.getContentLength(),recu=0;int dernier=-1;
-  try(InputStream in=c.getInputStream();OutputStream o=new FileOutputStream(tmp)){byte[] b=new byte[65536];int n;
-   while((n=in.read(b))>0){o.write(b,0,n);recu+=n;int pc=total>0?(int)(recu*100/total):0;if(pc!=dernier){dernier=pc;js("avance('Téléchargement unique',"+pc+")");}}}
-  if((total>0&&recu!=total)||!tmp.renameTo(f)){tmp.delete();throw new Pth.Refus("Téléchargement incomplet. Réessaie.");}
-  return f;}
  void ecran(final boolean allume){runOnUiThread(new Runnable(){public void run(){
   if(allume)getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}});}
  byte[] son;String texte;ValueCallback<Uri[]> choix;
- String idPth;
- @JavascriptInterface public void choisirPth(String id){if(!id.matches("[a-z0-9]+"))return;idPth=id;
-  startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),3);}
- @JavascriptInterface public void supprimerPth(String id){if(id.matches("[a-z0-9]+")){new File(getFilesDir(),id+".pth").delete();new File(getFilesDir(),id+".onnx").delete();}}
- void copierPth(final Uri u,final String id){new Thread(new Runnable(){public void run(){
-  File tmp=new File(getFilesDir(),id+".tmp");
-  try{String nom=null;android.database.Cursor c=getContentResolver().query(u,new String[]{"_display_name"},null,null,null);
-   if(c!=null){if(c.moveToFirst())nom=c.getString(0);c.close();}
-   if(nom==null)nom=u.getLastPathSegment();
-   if(!nom.toLowerCase(java.util.Locale.ROOT).endsWith(".pth")){js("say('Choisis un fichier .pth.')");return;}
-   js("say('Copie du fichier…')");
-   InputStream in=getContentResolver().openInputStream(u);OutputStream o=new FileOutputStream(tmp);
-   byte[] b=new byte[65536];int n;while((n=in.read(b))>0)o.write(b,0,n);o.close();in.close();
-   if(!tmp.renameTo(new File(getFilesDir(),id+".pth")))throw new IOException();
-   js("say('Conversion de la voix…')");new File(getFilesDir(),id+".onnx").delete();
-   try{preparer(id);}catch(Pth.Refus e){new File(getFilesDir(),id+".pth").delete();js("pthPret('"+id+"','')");js("say("+org.json.JSONObject.quote(e.getMessage())+")");return;}
-   js("pthPret('"+id+"',"+org.json.JSONObject.quote(nom)+")");
-  }catch(Exception e){tmp.delete();js("say('Fichier illisible.')");}}}).start();}
  @JavascriptInterface public String paste(){ClipData d=((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
   if(d==null||d.getItemCount()==0||d.getItemAt(0).getText()==null)return "";return d.getItemAt(0).getText().toString().trim();}
  @JavascriptInterface public void save(String b,String prompt,String nom){son=android.util.Base64.decode(b,0);texte=prompt;
   startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/wav").putExtra(Intent.EXTRA_TITLE,nom),1);}
  protected void onActivityResult(int q,int r,Intent i){
-  if(q==3){if(r==RESULT_OK&&i!=null&&i.getData()!=null&&idPth!=null)copierPth(i.getData(),idPth);return;}
   if(q==2){Uri[] u=null;if(r==RESULT_OK&&i!=null){ClipData d=i.getClipData();
     if(d!=null){u=new Uri[d.getItemCount()];for(int k=0;k<u.length;k++)u[k]=d.getItemAt(k).getUri();}else if(i.getData()!=null)u=new Uri[]{i.getData()};}
    if(choix!=null)choix.onReceiveValue(u);choix=null;return;}if(r!=RESULT_OK||i==null||son==null)return;
@@ -186,91 +155,5 @@ public class Main extends Activity {
     catch(Exception e){String m=e instanceof java.net.UnknownHostException?"pas de connexion":e instanceof java.net.SocketTimeoutException?"trop long":e.getMessage();erreurs.append(nom).append(" : ").append(m).append(". ");}}
     js("apiEchec("+org.json.JSONObject.quote("Aucune API n’a répondu. "+erreurs)+")");
    }finally{generation=false;}}}).start();}
- android.speech.tts.TextToSpeech tts;
- @JavascriptInterface public void voixTel(final String lignes){synthese(lignes,"voixPretes");}
- @JavascriptInterface public void essaiVoix(final String lignes){synthese(lignes,"essaiPretVoix");}
- boolean enCours;
- void synthese(final String lignes,final String retour){
-  if(enCours)return;enCours=true;ecran(true);
-  tts=new android.speech.tts.TextToSpeech(this,new android.speech.tts.TextToSpeech.OnInitListener(){public void onInit(final int etat){
-   new Thread(new Runnable(){public void run(){
-    try{if(etat!=0)throw new IOException();String son64=android.util.Base64.encodeToString(dire(lignes),2);js(retour+"('"+son64+"',["+marques+"])");}
-    catch(Pth.Refus e){js("voixRatees("+org.json.JSONObject.quote(e.getMessage())+")");}
-    catch(OutOfMemoryError e){liberer();js("voixRatees('Mémoire du téléphone insuffisante.')");}
-    catch(Throwable e){js("voixRatees("+(converti?"'La transformation de voix a échoué.'":"")+")");}
-    finally{enCours=false;ecran(false);tts.shutdown();}}}).start();}});}
- android.speech.tts.TextToSpeech essai;boolean essaiPret,coupe;
- @JavascriptInterface public void arreter(){runOnUiThread(new Runnable(){public void run(){coupe=true;if(essai!=null)essai.stop();}});}
- @JavascriptInterface public void ecouter(final int r,final float h,final String t){runOnUiThread(new Runnable(){public void run(){
-  coupe=false;if(essaiPret){jouer(r,h,t);return;}if(essai!=null)essai.shutdown();
-  essai=new android.speech.tts.TextToSpeech(Main.this,new android.speech.tts.TextToSpeech.OnInitListener(){public void onInit(int etat){
-   if(etat!=0){js("voixRatees()");return;}essaiPret=true;new android.os.Handler().post(new Runnable(){public void run(){jouer(r,h,t);}});}});}});}
- void jouer(int r,float h,String t){
-  if(coupe)return;
-  essai.setLanguage(java.util.Locale.FRANCE);java.util.List<android.speech.tts.Voice> fr=voixFr(essai);
-  if(!fr.isEmpty())essai.setVoice(fr.get(r%fr.size()));essai.setPitch(h);essai.speak(t,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null,"essai");}
- static java.util.List<android.speech.tts.Voice> voixFr(android.speech.tts.TextToSpeech moteur){
-  java.util.List<android.speech.tts.Voice> fr=new java.util.ArrayList<android.speech.tts.Voice>();
-  try{for(android.speech.tts.Voice v:moteur.getVoices())if("fr".equals(v.getLocale().getLanguage())&&!v.isNetworkConnectionRequired()&&!v.getFeatures().contains("notInstalled"))fr.add(v);}catch(Exception e){}
-  return fr;}
- StringBuilder marques;Moteur moteur;boolean converti;
- byte[] transformer(byte[] pcm,int hz,int canaux,String id,int demiTons,final int ligne,final int total)throws Exception{
-  File m=preparer(id);
-  java.security.MessageDigest h=java.security.MessageDigest.getInstance("SHA-1");h.update((id+" "+demiTons+" "+hz+" "+canaux+" "+m.lastModified()+" ").getBytes("UTF-8"));h.update(pcm);
-  File dossier=new File(getCacheDir(),"voix");dossier.mkdirs();
-  File garde=new File(dossier,new java.math.BigInteger(1,h.digest()).toString(16));
-  if(garde.exists()){js("avance('Transformation des voix',"+((ligne+1)*100/total)+")");return read(new FileInputStream(garde));}
-  if(moteur==null)moteur=new Moteur(modeleParole());
-  ShortBuffer s=java.nio.ByteBuffer.wrap(pcm).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer();
-  float[] x=new float[s.remaining()/canaux];for(int k=0;k<x.length;k++)x[k]=s.get(k*canaux)/32768f;
-  float[] y=moteur.transformer(m,Moteur.reechantillonner(x,hz,16000),demiTons,new Moteur.Suivi(){public void avance(double part){
-   js("avance('Transformation des voix',"+(int)((ligne+part)*100/total)+")");}});
-  y=Moteur.reechantillonner(y,40000,hz);
-  java.nio.ByteBuffer r=java.nio.ByteBuffer.allocate(y.length*2*canaux).order(java.nio.ByteOrder.LITTLE_ENDIAN);
-  for(float v:y){short q=(short)Math.max(-32768,Math.min(32767,Math.round(v*32767)));for(int k=0;k<canaux;k++)r.putShort(q);}
-  garder(dossier,garde,r.array());
-  return r.array();}
- /** Cache limité à 100 Mo ; un échec d’écriture n’empêche pas la transformation. */
- void garder(File dossier,File f,byte[] son){
-  File[] anciens=dossier.listFiles();long total=son.length;if(anciens!=null)for(File a:anciens)total+=a.length();
-  if(total>100000000L&&anciens!=null)for(File a:anciens)a.delete();
-  File tmp=new File(f.getPath()+".tmp");
-  try{try(OutputStream o=new FileOutputStream(tmp)){o.write(son);}tmp.renameTo(f);}catch(IOException e){}finally{tmp.delete();}}
- void liberer(){if(moteur!=null){moteur.close();moteur=null;}}
- public void onTrimMemory(int niveau){super.onTrimMemory(niveau);if(!enCours&&niveau>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)liberer();}
- protected void onDestroy(){if(!enCours)liberer();super.onDestroy();}
  public void onBackPressed(){w.evaluateJavascript("retour()",new ValueCallback<String>(){public void onReceiveValue(String r){if(!"true".equals(r))Main.super.onBackPressed();}});}
- byte[] dire(String lignes)throws Exception{
-  marques=new StringBuilder();converti=false;
-  tts.setLanguage(java.util.Locale.FRANCE);
-  java.util.List<android.speech.tts.Voice> fr=voixFr(tts);
-  final java.util.concurrent.Semaphore fini=new java.util.concurrent.Semaphore(0);final boolean[] rate={false};
-  tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){
-   public void onStart(String id){} public void onDone(String id){fini.release();} public void onError(String id){rate[0]=true;fini.release();}});
-  org.json.JSONArray a=new org.json.JSONArray(lignes);ByteArrayOutputStream pcm=new ByteArrayOutputStream();int hz=0,canaux=1;
-  float[] tons={1f,1.35f,0.75f,1.6f,0.9f,1.2f};File f=new File(getCacheDir(),"ligne.wav");
-  for(int i=0;i<a.length();i++){
-   int r=a.getJSONObject(i).getInt("r");
-   if(!fr.isEmpty())tts.setVoice(fr.get(r%fr.size()));
-   tts.setPitch((float)a.getJSONObject(i).optDouble("h",tons[r%tons.length]));
-   if(tts.synthesizeToFile(a.getJSONObject(i).getString("t"),null,f,"l"+i)!=0)throw new IOException();
-   if(!fini.tryAcquire(60,java.util.concurrent.TimeUnit.SECONDS)||rate[0])throw new IOException();
-   byte[] w=read(new FileInputStream(f));java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(w).order(java.nio.ByteOrder.LITTLE_ENDIAN);
-   int c=b.getShort(22),h=b.getInt(24),o=12;
-   while(!new String(w,o,4,"US-ASCII").equals("data"))o+=8+b.getInt(o+4);
-   int n=Math.min(b.getInt(o+4),w.length-o-8);o+=8;
-   if(b.getShort(34)!=16)throw new IOException();
-   if(hz==0){hz=h;canaux=c;}
-   int entree=n/(2*c),sortie=(int)((long)entree*hz/h);
-   int debut=pcm.size();
-   ByteArrayOutputStream ligne=new ByteArrayOutputStream();
-   for(int k=0;k<sortie;k++){int src=(int)((long)k*h/hz);for(int x=0;x<canaux;x++){int q=o+(src*c+Math.min(x,c-1))*2;ligne.write(w,q,2);}}
-   String id=a.getJSONObject(i).optString("id","");
-   if(id.matches("[a-z0-9]+")){converti=true;pcm.write(transformer(ligne.toByteArray(),hz,canaux,id,a.getJSONObject(i).optInt("dt",0),i,a.length()));}
-   else ligne.writeTo(pcm);
-   marques.append(i>0?",":"").append("["+r+","+debut+","+pcm.size()+"]");
-   pcm.write(new byte[hz/5*2*canaux]);}
-  java.nio.ByteBuffer e=java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN);
-  e.put("RIFF".getBytes()).putInt(36+pcm.size()).put("WAVEfmt ".getBytes()).putInt(16).putShort((short)1).putShort((short)canaux).putInt(hz).putInt(hz*2*canaux).putShort((short)(2*canaux)).putShort((short)16).put("data".getBytes()).putInt(pcm.size());
-  ByteArrayOutputStream tout=new ByteArrayOutputStream();tout.write(e.array());pcm.writeTo(tout);return tout.toByteArray();}
 }

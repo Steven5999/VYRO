@@ -33,4 +33,3 @@ let capsListe="";
 function suivreCaps(){if(!A||!A.caps)return;const l=Object.values(S.d).flatMap(d=>d.hist||[]).filter(x=>x.tt_url).sort((a,b)=>b.at-a.at).slice(0,6)
 .map(x=>({url:x.tt_url,titre:(x.titre||x.t||"").split("\n")[0],vues:+(x.tt_stats||{}).vues||0}));const s=JSON.stringify(l);if(s!==capsListe){capsListe=s;A.caps(s)}}
 setInterval(suivreCaps,1e4);suivreCaps();
-draw();

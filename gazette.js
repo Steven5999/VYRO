@@ -28,4 +28,3 @@ draw=function(){drawGazette();const v=$("#v");
 if(S.p=="gazette"){v.innerHTML=pageGazette();return}
 if(S.p=="studio")v.insertAdjacentHTML("beforeend",carte("Gazette des habitants","Ce que chacun a vécu","go('gazette')"));
 if(S.p=="sp"&&D().n==0&&!D().ed){const t=$("#t");if(t)t.insertAdjacentHTML("beforebegin",`<input aria-label="Ce que tu veux dans l’épisode" placeholder="Ce que tu veux : spécial Harry Potter, tempête de sable, élection…" value="${esc(D().envie||"")}" oninput="D().envie=this.value;saveTard()">`)}};
-draw();

@@ -35,4 +35,3 @@ draw=function(){drawDecor();if(S.p=="sp"&&D().n==0&&!D().ed){const t=$("#t");if(
 const paquetDecor=ptPaquet,fusionDecor=ptFusion;
 ptPaquet=()=>{const p=paquetDecor();for(const u of CREATEURS){const d=S.d[u]||{};p.d[u].lieux=d.lieux||[];p.d[u].lieuxLe=d.lieuxLe||0}return p};
 ptFusion=p=>{let change=fusionDecor(p);for(const u of CREATEURS){const r=(p.d||{})[u];if(r&&r.lieuxLe>(ptDe(u).lieuxLe||0)){ptDe(u).lieux=r.lieux;ptDe(u).lieuxLe=r.lieuxLe;change=true}}return change};
-draw();

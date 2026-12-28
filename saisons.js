@@ -43,4 +43,3 @@ return`<p style="opacity:${g[id]?1:.45}">${g[id]?icone:"🔒"} <b>${nom}</b>${g[
 if(neuf)save();return`<div class="card"><b>Trophées</b>${l}</div>`}
 const drawSaisons=draw;
 draw=function(){drawSaisons();if(S.p=="studio")$("#v").insertAdjacentHTML("beforeend",carteFetes());if(S.p=="profil")$("#v").insertAdjacentHTML("beforeend",carteTrophees())};
-draw();

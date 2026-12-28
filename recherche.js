@@ -45,4 +45,3 @@ if(S.p=="sp"&&D().n<2&&!D().ed){v.insertAdjacentHTML("beforeend",'<div id="repet
 const paquetRel=ptPaquet,fusionRel=ptFusion;
 ptPaquet=()=>{const p=paquetRel();for(const u of CREATEURS){const d=S.d[u]||{};p.d[u].relations=d.relations||[];p.d[u].relationsLe=d.relationsLe||0}return p};
 ptFusion=p=>{let change=fusionRel(p);for(const u of CREATEURS){const r=(p.d||{})[u];if(r&&r.relationsLe>(ptDe(u).relationsLe||0)){ptDe(u).relations=r.relations;ptDe(u).relationsLe=r.relationsLe;change=true}}return change};
-draw();
