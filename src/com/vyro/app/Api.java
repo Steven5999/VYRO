@@ -53,15 +53,22 @@ class Api {
   for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);
    if(o.optString("url").startsWith("https://generativelanguage.googleapis.com/"))r.put(o.optString("cle"));}
   return r.toString();}
+ static class Indisponible extends IOException{Indisponible(){super("erreur 503");}}
+ /** Un second essai, 5 s plus tard, si le service répond 503. */
  static String demander(JSONObject api,String consigne)throws Exception{
+  try{return envoyer(api,consigne);}catch(Indisponible e){Thread.sleep(5000);return envoyer(api,consigne);}}
+ static String envoyer(JSONObject api,String consigne)throws Exception{
   HttpURLConnection h=(HttpURLConnection)new URL(api.getString("url")).openConnection();
   try{
-   h.setInstanceFollowRedirects(false);h.setConnectTimeout(20000);h.setReadTimeout(120000);h.setDoOutput(true);
+   h.setInstanceFollowRedirects(false);h.setConnectTimeout(20000);h.setReadTimeout(300000);h.setDoOutput(true);
    h.setRequestProperty("Authorization","Bearer "+api.getString("cle"));h.setRequestProperty("Content-Type","application/json");
-   byte[] corps=new JSONObject().put("model",api.getString("modele")).put("messages",new JSONArray().put(new JSONObject().put("role","user").put("content",consigne))).toString().getBytes("UTF-8");
+   JSONObject demande=new JSONObject().put("model",api.getString("modele")).put("messages",new JSONArray().put(new JSONObject().put("role","user").put("content",consigne)));
+   if(api.getString("url").startsWith("https://generativelanguage.googleapis.com/"))demande.put("reasoning_effort","low");
+   byte[] corps=demande.toString().getBytes("UTF-8");
    try(OutputStream o=h.getOutputStream()){o.write(corps);}
    int code=h.getResponseCode();
    if(code==429)throw limite(h);
+   if(code==503)throw new Indisponible();
    if(code!=200)throw new IOException(code==401||code==403?"clé refusée":code==404?"modèle ou adresse introuvable":"erreur "+code);
    String t=new JSONObject(new String(Main.read(h.getInputStream()),"UTF-8")).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content","").trim();
    if(t.length()==0||t.equals("null"))throw new IOException("réponse vide");
