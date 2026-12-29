@@ -43,12 +43,15 @@ function gGarder(nom,v){if(nom=="NARRATEUR")return;let p=gFiche(nom);if(!p)perso
 function gChoisir(i,v){const n=Object.keys(repliques().roles)[i];(D().gemini||(D().gemini={}))[n]=v;gGarder(n,v);save()}
 const gBalises={laughs:"<laugh>",sighs:"<sigh>",whispers:"<whispers>",shouts:"<shout>",gasps:"<gasp>",crying:"<cry>","clears throat":"<throat-clearing>"};
 const gTexte=t=>t.replace(/\[([^\]]*)\]/g,(_,b)=>gBalises[b.toLowerCase()]||"").trim();
+// tout autre [..] change le style de la voix jusqu'au suivant ([normal] revient au style habituel)
+function gMorceaux(t){const m=[];let s="",txt="";const finir=()=>{const v=txt.trim();if(v)m.push({t:v,s});txt=""};
+t.split(/\[([^\]]*)\]/).forEach((x,i)=>{if(!(i%2))return txt+=x;const b=x.trim(),son=gBalises[b.toLowerCase()];if(son)return txt+=son;finir();s=b.toLowerCase()=="normal"?"":b});finir();return m}
 // répliques qui se suivent, deux personnages au plus par demande : moins de demandes sur le quota gratuit
-function gLots(l){if(S.gLigne)return l.filter(x=>gTexte(x.t)).map(x=>({noms:new Map([[x.nom,x.r]]),l:[{nom:x.nom,t:gTexte(x.t)}]}));
-const lots=[];for(const x of l){const t=gTexte(x.t);if(!t)continue;let c=lots[lots.length-1];
-if(!c||(!c.noms.has(x.nom)&&c.noms.size>1)||c.taille+t.length>1500)lots.push(c={noms:new Map(),l:[],taille:0});c.noms.set(x.nom,x.r);c.l.push({nom:x.nom,t});c.taille+=t.length}return lots}
+function gLots(l){if(S.gLigne)return l.filter(x=>gMorceaux(x.t).length).map(x=>({noms:new Map([[x.nom,x.r]]),l:gMorceaux(x.t).map(m=>({nom:x.nom,...m}))}));
+const lots=[];for(const x of l)for(const{t,s}of gMorceaux(x.t)){let c=lots[lots.length-1];
+if(!c||(!c.noms.has(x.nom)&&c.noms.size>1)||c.taille+t.length>1500)lots.push(c={noms:new Map(),l:[],taille:0});c.noms.set(x.nom,x.r);c.l.push({nom:x.nom,t,s});c.taille+=t.length}return lots}
 async function gDemande(lot,essaiVoix,refaire){const noms=[...lot.noms],duo=noms.length>1,voix=v=>({prebuiltVoiceConfig:{voiceName:v}});
-const corps={contents:[{role:"user",parts:lot.l.map(x=>{const style=(gFiche(x.nom)?.caractere||"").trim(),m={...(duo&&{speaker:x.nom}),...(style&&{style})};return duo||style?{text:x.t,speech_metadata:m}:{text:x.t}})}],generationConfig:{responseModalities:["AUDIO"],responseFormat:{audio:{mimeType:"AUDIO_L16",sampleRate:24000}},
+const corps={contents:[{role:"user",parts:lot.l.map(x=>{const style=[(gFiche(x.nom)?.caractere||"").trim(),x.s].filter(Boolean).join(", "),m={...(duo&&{speaker:x.nom}),...(style&&{style})};return duo||style?{text:x.t,speech_metadata:m}:{text:x.t}})}],generationConfig:{responseModalities:["AUDIO"],responseFormat:{audio:{mimeType:"AUDIO_L16",sampleRate:24000}},
 speechConfig:duo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:noms.map(([n,r])=>({speaker:n,voiceConfig:voix(gVoix(n,r))}))}}:{voiceConfig:voix(essaiVoix||gVoix(...noms[0]))}}};
 const cle=JSON.stringify(corps);if(!refaire){const garde=await gLire(cle);if(garde)return garde}
 for(let essai=0;;){const p=gPauses(),bonnes=gCles().filter(k=>!gRefusees.has(k)),k=bonnes.find(k=>!(p[k]>Date.now()));
@@ -109,7 +112,7 @@ draw=function(){drawSeules();const v=$("#v");
 v.querySelectorAll('button[onclick="gratuit()"],button[onclick="go(\'voix\')"]').forEach(b=>b.remove());
 if(S.p=="persos")v.querySelectorAll(".card").forEach((c,i)=>{const s=c.querySelector("select"),p=persos()[i];if(s&&p)s.outerHTML=`<select aria-label="Voix Gemini" onchange="gFicheVoix(${i},this.value)">${gOptions(p.gv||gVoix(p.nom.toUpperCase(),i+1))}</select><button class="g" onclick="gEcouter(this)">▶ Écouter la voix</button>`})};
 
-const gListe=()=>gLots(repliques().l).map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span style="flex:1;min-width:0;font-size:14px"><b>${esc(x.l[0].nom)}</b> : ${esc(x.l[0].t)}</span><button class="g" aria-label="Refaire cette réplique" style="margin:0;min-height:44px;width:48px;flex:none;padding:0" onclick="gRefaire(${i})">↻</button></div>`).join("");
+const gListe=()=>gLots(repliques().l).map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span style="flex:1;min-width:0;font-size:14px"><b>${esc(x.l[0].nom)}</b> : ${esc(x.l.map(m=>(m.s?"["+m.s+"] ":"")+m.t).join(" "))}</span><button class="g" aria-label="Refaire cette réplique" style="margin:0;min-height:44px;width:48px;flex:none;padding:0" onclick="gRefaire(${i})">↻</button></div>`).join("");
 async function gRefaire(i){if(occupe)return;if(!gCle())return say("Ajoute une clé Gemini dans Profil > Mes API.");const lot=gLots(repliques().l)[i];if(!lot)return;occupe=true;let ok=false;
 try{say("Nouvelle prise…");await gDemande(lot,0,true);ok=true}catch(e){say(e instanceof TypeError?"Pas de connexion à Gemini ("+e.message+").":e.message)}occupe=false;if(ok)await gGenerer()}
 
