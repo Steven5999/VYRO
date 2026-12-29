@@ -131,9 +131,14 @@ public class Main extends Activity {
  @JavascriptInterface public boolean ajouterApi(String nom,String url,String modele,String cle){return Api.ajouter(this,nom,url,modele,cle);}
  @JavascriptInterface public void changerApi(int i,boolean monter){Api.changer(this,i,monter);}
  static String temps(long s){return s>=3600?s/3600+" h "+s%3600/60+" min":s>=60?s/60+" min "+s%60+" s":s+" s";}
- boolean generation;
+ boolean generation,visible;
+ protected void onStart(){super.onStart();visible=true;}
+ protected void onStop(){visible=false;super.onStop();}
+ void prevenir(String titre,String texte){if(visible)return;
+  Rappel.notifier(this,7001,titre,texte,android.app.PendingIntent.getActivity(this,7001,getPackageManager().getLaunchIntentForPackage(getPackageName()),android.app.PendingIntent.FLAG_UPDATE_CURRENT|0x04000000));}
  @JavascriptInterface public synchronized void generer(final String consigne,final String qui){
   if(generation)return;generation=true;
+  runOnUiThread(new Runnable(){public void run(){if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},20);}});
   new Thread(new Runnable(){public void run(){
    org.json.JSONArray a=Api.lire(Main.this);StringBuilder erreurs=new StringBuilder();
    try{for(int i=0;i<a.length();i++){
@@ -141,9 +146,10 @@ public class Main extends Activity {
     long reste=Api.attente(api);
     if(reste>0){erreurs.append(nom).append(" : encore ").append(temps(reste)).append(". ");continue;}
     js("say("+org.json.JSONObject.quote("Écriture avec "+nom+"…")+")");
-    try{String t=Api.demander(api,consigne);js("apiRecu("+org.json.JSONObject.quote(t)+","+org.json.JSONObject.quote(qui)+")");return;}
+    try{String t=Api.demander(api,consigne);prevenir("Script prêt","Touche pour le relire.");js("apiRecu("+org.json.JSONObject.quote(t)+","+org.json.JSONObject.quote(qui)+")");return;}
     catch(Api.Limite e){if(e.ms>0)Api.bloquer(Main.this,api,e.ms);erreurs.append(nom).append(" : ").append(e.getMessage()).append(e.ms>0?", encore "+temps(Api.attente(Api.lire(Main.this).optJSONObject(i))):"").append(". ");}
     catch(Exception e){String m=e instanceof java.net.UnknownHostException?"pas de connexion":e instanceof java.net.SocketTimeoutException?"trop long":e.getMessage();erreurs.append(nom).append(" : ").append(m).append(". ");}}
+    prevenir("Écriture impossible","Ouvre VYRO pour voir pourquoi.");
     js("apiEchec("+org.json.JSONObject.quote("Aucune API n’a répondu. "+erreurs)+")");
    }finally{generation=false;}}}).start();}
  public void onBackPressed(){w.evaluateJavascript("retour()",new ValueCallback<String>(){public void onReceiveValue(String r){if(!"true".equals(r))Main.super.onBackPressed();}});}
