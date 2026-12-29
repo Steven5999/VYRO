@@ -34,3 +34,15 @@ garderCales=l=>{const d=D();d.calesFilm=film?film.size:0;d.calesSrt=false;garder
 prendreSrt=texte=>{srtCalage(texte);if(lireSrt(texte||"").length){D().calesSrt=true;save();const v=$("#film");if(v)preparerTitres(v)}};
 choisirFilm=f=>{if(f){reg().dec=0;save()}filmCalage(f)};
 vierge=()=>{viergeCalage();if(S.montage)S.montage.dec=0};
+
+// « Mes vidéos » : titre TikTok s’il y a un lien, sinon titre sans « Narrateur : »
+const ttTitre=x=>x.tt_url&&x.tt_titre||(x.t||"").replace(/^[\s*]*narrateur[\s*]*:[\s*]*/i,"");
+const recuTitre=ttRecu,lienTitre=ttLien,carteTitre=ttCarte,calendrierTitre=ttCalendrier;
+ttRecu=(u,s)=>{recuTitre(u,s);
+fetch("https://www.tiktok.com/oembed?url="+encodeURIComponent(s&&s.adresse||u)).then(r=>r.json()).then(j=>{
+const t=(j.title||"").replace(/#[^\s#]+/g,"").trim();if(!t)return;
+for(const d of Object.values(S.d))for(const x of d.hist||[])if(x.tt_url===u)x.tt_titre=t;
+save();if(!["INPUT","TEXTAREA"].includes(document.activeElement.tagName))ttRedessine()}).catch(()=>{})};
+ttLien=(i,v)=>{const x=D().hist[i];if(v.trim()!==x.tt_url)delete x.tt_titre;lienTitre(i,v)};
+ttCarte=(x,i)=>carteTitre({...x,t:ttTitre(x)},i);
+ttCalendrier=h=>calendrierTitre(h.map(x=>({...x,t:ttTitre(x)})));
