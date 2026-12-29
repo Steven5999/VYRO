@@ -58,7 +58,7 @@ let max=2,calme=0,vues=0;v.pause();v.currentTime=0;v.muted=true;v.playbackRate=1
 try{await new Promise((ok,ko)=>{const fin=x=>{clearInterval(veille);v.onended=null;x?ko(x):ok()};let vu=Date.now();
 const veille=setInterval(()=>{if(panne)fin(panne);else if(document.hidden||!v.isConnected||Date.now()-vu>10000)fin(new Error("arret"))},500);
 const image=(a,m)=>{vu=Date.now();const saut=vues&&m.presentedFrames-vues>1;vues=m.presentedFrames;
-if(saut||enc.encodeQueueSize>6){if(calme>=0){max=Math.max(.75,v.playbackRate-.25);v.playbackRate=max;calme=-15}else calme++}else if(++calme>=20&&v.playbackRate<max){v.playbackRate=Math.min(max,v.playbackRate+.25);calme=0}const t=Math.round(m.mediaTime*1e6);if(t>dernier&&!panne){dernier=t;g.drawImage(v,0,0,W,H);titre(g,W,H,m.mediaTime);const f=new VideoFrame(c,{timestamp:t});const cle=t-cles>=2e6;if(cle)cles=t;enc.encode(f,{keyFrame:cle});f.close();if(!(++n%15))say("Ajout des sous-titres : "+Math.round(m.mediaTime*100/v.duration)+" %")}if(!v.ended)v.requestVideoFrameCallback(image)};
+if(saut||enc.encodeQueueSize>6){if(calme>=0){max=Math.max(.75,v.playbackRate-.25);v.playbackRate=max;calme=-15}else calme++}else if(++calme>=20&&v.playbackRate<max){v.playbackRate=Math.min(max,v.playbackRate+.25);calme=0}const t=Math.round(m.mediaTime*1e6);if(t>dernier&&!panne){dernier=t;const z=zoomA(m.mediaTime);g.drawImage(v,W*(1-z)/2,H*(1-z)/2,W*z,H*z);titre(g,W,H,m.mediaTime);const f=new VideoFrame(c,{timestamp:t});const cle=t-cles>=2e6;if(cle)cles=t;enc.encode(f,{keyFrame:cle});f.close();if(!(++n%15))say("Ajout des sous-titres : "+Math.round(m.mediaTime*100/v.duration)+" %")}if(!v.ended)v.requestVideoFrameCallback(image)};
 v.requestVideoFrameCallback(image);v.onended=()=>fin();v.play().catch(fin)});
 if(avecOutro()){await enc.flush();const avant=sorties;const base=Math.max(dernier+33333,Math.round(v.duration*1e6));for(let i=0;i<DUREE*30;i++){dessineOutro(g,W,H,i/30);const f=new VideoFrame(c,{timestamp:base+Math.round(i*1e6/30)});enc.encode(f,{keyFrame:i%60==0});f.close();if(!(i%6))say("Ajout de l’outro : "+Math.round(i*100/(DUREE*30))+" %");do await new Promise(r=>setTimeout(r,33));while(enc.encodeQueueSize>2&&!panne)}
 await enc.flush();if(sorties-avant<DUREE*27)throw new Error("outro")}
@@ -103,4 +103,16 @@ const pageSons=pageMontage;
 pageMontage=()=>{const d=D(),r=reg(),perso=bib.some(m=>m.id==r.id),conseil=humeur(d.script);if(d.musique)r.id=d.musique;else if(d.script&&!perso)r.id=conseil;
 const l=lignes(),e=effets(),nom=(AMB.find(a=>a[0]==conseil)||[])[1];
 return pageSons().replace('<b>Musique de fond</b>','<b>Musique de fond</b>'+(d.script?`<p>Conseillée d’après le script : ${nom}</p>`:"")).replace('<button id="ex"',(l.length?`<div class="card"><details><summary><b>Bruitages par réplique</b></summary>${l.map((x,i)=>`<p>${esc(x.nom)} : ${esc(x.t.slice(0,45))}</p><select aria-label="Bruitage ${i+1}" onchange="choisirEffet(${i},this.value)"><option value="">Aucun</option>${Object.entries(EFFETS).map(([k,n])=>`<option value="${k}"${e[i]==k?" selected":""}>${n}</option>`).join("")}</select>`).join("")}</details></div>`:"")+'<button id="ex"')};
+if(S.p=="sp")draw();
+
+// Zoom sur les répliques criées : « ! » ou balise [shouts]
+const criees=()=>repliques().l.filter(x=>sansBalises(x.t)).map(x=>/!|\[shouts\]/i.test(x.t));
+const zoomActif=()=>opts().zoom!==false&&criees().some(Boolean);
+function zoomA(t){if(!zoomActif())return 1;const c=criees(),u=t-(reg().dec||0);let mot=0,k=0;const l=lignes();
+for(let i=0;i<l.length;i++){const fin=mot+l[i].t.split(/\s+/).length;let a=null,b=0,n=0;
+for(const p of phrases){if(n<fin&&n+p.mots.length>mot){if(a==null)a=p.a;b=p.b}n+=p.mots.length}
+if(c[i]&&a!=null&&u>=a&&u<b)k=Math.max(k,Math.min(1,(u-a)/.2,(b-u)/.2));mot=fin}
+return 1+.12*k}
+const pageZoom=pageMontage;
+pageMontage=()=>pageZoom().replace('<button id="ex"',`<div class="card"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:22px;height:22px;margin:0;flex:none"${opts().zoom!==false?" checked":""} onchange="opts().zoom=this.checked;save()"> Zoom sur les répliques criées</label></div><button id="ex"`);
 if(S.p=="sp")draw();

@@ -94,8 +94,9 @@ const exporter1=exporter;let tourne=false;
 exporter=async()=>{const M=window.Montage,v=$("#film");if(tourne||exporte)return say("Enregistrement déjà en cours.");
 if(!M||!v||!v.duration)return exporter1();M.sansImages();
 const textes=opts().st!="aucun"&&lignes().length;
-if(textes||avecOutro()||D().vote){if(!window.VideoEncoder)return say("Ce téléphone ne peut pas incruster les sous-titres. Choisis « Aucun », décoche l’outro ou mets à jour Android System WebView.");
-tourne=true;try{if(textes)await preparerTitres(v);else phrases=[];say("Reste sur cet écran pendant la création de la vidéo.");await filmer(v)}catch(e){M.sansImages();tourne=false;return say("Sous-titres interrompus. Réessaie en restant sur cet écran.")}tourne=false}
+const zooms=zoomActif();
+if(textes||zooms||avecOutro()||D().vote){if(!window.VideoEncoder)return say("Ce téléphone ne peut pas incruster les sous-titres. Choisis « Aucun », décoche l’outro ou mets à jour Android System WebView.");
+tourne=true;try{if(textes||zooms)await preparerTitres(v);else phrases=[];say("Reste sur cet écran pendant la création de la vidéo.");await filmer(v)}catch(e){M.sansImages();tourne=false;return say("Sous-titres interrompus. Réessaie en restant sur cet écran.")}tourne=false}
 return exporter1()};
 
 // Temps des voix créées dans l'appli
