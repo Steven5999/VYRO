@@ -11,8 +11,29 @@ const note=(n,t,d,a,att,dec)=>{const f=NOTE(n),s=Math.round(t*HZ),m=Math.round(d
 if(id=="calme")[[60,64,67],[57,60,64],[53,57,60],[55,59,62]].forEach((l,k)=>l.forEach(n=>note(n,k*4,4.6,.13,1.2,.15)));
 if(id=="mystere"){[38,38,36,37].forEach((n,k)=>note(n,k*4,4.5,.28,1.5,.1));[74,77,73,80,74,69,73,68].forEach((n,k)=>note(n,k*2+.5,2,.09,.02,2))}
 if(id=="joyeux")for(let k=0;k<64;k++){const l=[[60,64,67,72],[65,69,72,77],[67,71,74,79],[60,64,67,72]][k>>4];note(l[[0,1,2,3,2,1,2,1][k%8]],k/4,.35,.2,.005,8);if(!(k%4))note(l[0]-24,k/4,.8,.22,.01,3)}
+// autres ambiances : accords (notes MIDI), basse, mélodie et batterie, toujours sur 16 s
+const bruit=(t,d,a)=>{const s=Math.round(t*HZ),m=Math.round(d*HZ);let g=1234;for(let i=0;i<m;i++){g=(g*16807)%2147483647;x[(s+i)%len]+=a*(g/1073741824-1)*Math.exp(-5*i/m)}};
+const coup=(t,a)=>{const s=Math.round(t*HZ);let p=0;for(let i=0;i<HZ/5;i++){const u=i/HZ;p+=6.2832*(50+90*Math.exp(-u*30))/HZ;x[(s+i)%len]+=a*Math.sin(p)*Math.exp(-u*18)}};
+const M=[60,64,67],F=[53,57,60],G=[55,59,62],Am=[57,60,64],Dm=[50,53,57],E=[52,56,59];
+// un temps dure p secondes ; motif : ordre des notes de l'accord jouées en mélodie (-1 = silence)
+const style=(acc,p,motif,o)=>{const n=Math.round(16/p);for(let k=0;k<n;k++){const t=k*p,l=acc[Math.floor(t/4)%4],j=motif[k%motif.length];
+if(j>=0)note((j<3?l[j]:l[j-3]+12)+(o.oct||12),t,o.tenu||p*1.4,o.mel||.14,.005,o.dec||6);
+if(o.basse&&!(k%o.basse))note(l[0]-12,t,p*o.basse*.9,.2,.01,2);
+if(o.coup&&!(k%o.coup))coup(t,.35);
+if(o.caisse&&k%o.caisse==o.caisse/2)bruit(t,.15,.12);
+if(o.charley)bruit(t+p/2,.04,.05)}
+if(o.nappe)acc.forEach((l,k)=>l.forEach(v=>note(v,k*4,4.5,o.nappe,.8,.2)))};
+if(id=="aventure")style([M,G,Am,F],.25,[0,1,2,3,2,1],{basse:2,coup:4,caisse:4});
+if(id=="action")style([Am,Am,F,E],.2,[0,0,2,0,3,0,2,1],{basse:1,coup:2,caisse:4,charley:1,oct:1,dec:10});
+if(id=="epique")style([Am,F,M,G],.5,[0,-1,2,3],{basse:2,coup:1,caisse:4,nappe:.09,tenu:1.2,dec:1});
+if(id=="triste")style([Am,F,Dm,E],.8,[0,1,2,1,0],{nappe:.06,tenu:2.2,dec:1.2,mel:.16});
+if(id=="detente")style([Dm,G,M,Am],.4,[0,-1,2,1,-1,3,-1,2],{basse:4,coup:4,caisse:4,charley:1,nappe:.05,dec:4});
+if(id=="comique")style([M,F,G,M],.25,[0,-1,2,-1,1,1,-1,3],{basse:4,oct:24,dec:14,mel:.2});
+if(id=="fete")style([M,Am,F,G],.5,[3,2,1,2],{basse:1,coup:1,caisse:2,charley:1,nappe:.04});
+if(id=="suspense")style([Dm,Dm,[49,52,56],Dm],.5,[0,-1,-1,0,-1,-1,1,-1],{basse:1,coup:4,oct:1,nappe:.05,dec:3,mel:.2});
+let haut=0;for(let i=0;i<len;i++)haut=Math.max(haut,Math.abs(x[i]));if(haut>.9)for(let i=0;i<len;i++)x[i]*=.9/haut;
 return b}
-const AMB=[["calme","Calme"],["mystere","Mystère"],["joyeux","Joyeux"]];
+const AMB=[["calme","Calme"],["mystere","Mystère"],["joyeux","Joyeux"],["aventure","Aventure"],["action","Course-poursuite"],["epique","Épique"],["triste","Triste"],["detente","Détente"],["comique","Comique"],["fete","Fête"],["suspense","Suspense"]];
 
 // Musiques importées, gardées sur le téléphone
 const base=()=>new Promise((ok,ko)=>{const r=indexedDB.open("vyro",1);r.onupgradeneeded=()=>r.result.createObjectStore("m",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
@@ -61,6 +82,7 @@ try{const o=new OfflineAudioContext(2,Math.ceil((T+rallonge())*HZ),HZ);let voix=
 try{voix=await ctx().decodeAudioData(await film.arrayBuffer())}catch(e){if(!confirm("Le son de la vidéo est illisible ou absent. Enregistrer avec la musique seule ?")){exporte=false;return say("")}}
 const pose=(b,boucle)=>{const s=o.createBufferSource(),g=o.createGain();s.buffer=b;s.loop=boucle;s.connect(g);g.connect(o.destination);s.start(0);return g.gain};
 if(voix)pose(voix,false).value=reg().voix/100;const mus=await son_(reg().id);if(mus)programme(pose(mus,true),0,T+rallonge(),0);
+if(typeof poserBruitages=="function")await poserBruitages(o);
 if(rallonge()){const s=o.createBufferSource();s.buffer=jingle(o);s.connect(o.destination);s.start(T)}
 const m=await o.startRendering(),g=m.getChannelData(0),d=m.getChannelData(1),p=new Int16Array(m.length*2);
 for(let i=0;i<m.length;i++){p[2*i]=Math.max(-1,Math.min(1,g[i]))*32767;p[2*i+1]=Math.max(-1,Math.min(1,d[i]))*32767}
