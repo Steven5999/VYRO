@@ -47,3 +47,28 @@ return`<div class="card" style="padding:12px 14px"><details ${celOuvertes.has(n)
 const drawCel=draw;
 draw=function(){drawCel();const v=$("#v");
 if(S.p=="persos")v.insertAdjacentHTML("beforeend",`<h1>Personnages <b>célèbres</b></h1><p>Écris leur nom dans l’idée : ils jouent dans l’épisode, en caricature.</p>`+celebres().map(carteCel).join("")+`<input id="cel" aria-label="Nom" placeholder="Ex. Inoxtag"><button onclick="ajouterCelebre()">+ Ajouter</button>`);};
+
+// cartes repliées : un toucher sur le titre les ouvre
+const plis=new Set(),A_PLIER=["Relations","Météo de la ville","Partage via Google Drive","Liste noire de gags"];
+function plier(){for(const c of $("#v").querySelectorAll(":scope>.card")){if(c.querySelector(":scope>details>summary.pli"))continue;
+const b=c.querySelector(":scope>b"),decorC=c.querySelector(':scope>select[aria-label="Décor"]'),nom=decorC?(D().lieu||"Décor libre"):b?.textContent;
+if(!decorC&&!A_PLIER.includes(nom))continue;const cle=decorC?"decor":nom,d=document.createElement("details"),s=document.createElement("summary");
+s.className="pli";s.textContent=nom;s.style.cssText="font-weight:800;cursor:pointer;min-height:28px";b?.remove();d.append(s,...c.childNodes);
+d.open=plis.has(cle);d.ontoggle=()=>d.open?plis.add(cle):plis.delete(cle);c.style.padding="10px 14px";c.append(d)}}
+const drawPlis=draw;
+draw=function(){drawPlis();plier()};
+
+// nouveau trophée : fenêtre de fête
+document.head.insertAdjacentHTML("beforeend","<style>#fete{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,30,.85);overflow:hidden}#fete .boite{position:relative;z-index:1;width:min(84vw,340px);max-height:80vh;overflow:auto;padding:24px;border-radius:28px;background:#fff;color:#0a1a66;text-align:center;animation:fPop .6s cubic-bezier(.2,1.6,.4,1) both}#fete p,#fete p b{color:#0a1a66}#fete button{background:#0a2be0;color:#fff}#fete .prix{font-size:72px;animation:fSaut 1s ease-in-out infinite}#fete i{position:absolute;top:-20px;width:10px;height:16px;animation:fChute linear infinite}@keyframes fPop{from{transform:scale(0) rotate(-12deg)}}@keyframes fSaut{50%{transform:translateY(-14px) scale(1.15) rotate(8deg)}}@keyframes fChute{to{transform:translateY(110vh) rotate(720deg)}}@media (prefers-reduced-motion:reduce){#fete *{animation:none!important}#fete i{display:none}}</style>");
+function feter(l){const couleurs=["#ffd60a","#ff375f","#32d74b","#0a84ff","#bf5af2"];
+const confettis=Array.from({length:70},(_,i)=>`<i style="left:${Math.random()*100}%;background:${couleurs[i%5]};animation-duration:${2+Math.random()*2}s;animation-delay:-${Math.random()*4}s"></i>`).join("");
+document.body.insertAdjacentHTML("beforeend",`<div id="fete" role="dialog" aria-label="Nouveau trophée">${confettis}<div class="boite"><h2 style="margin:0">Bravo ${esc(S.u)} ! 🎉</h2>${l.map(([,icone,nom])=>`<div class="prix">${icone}</div><p><b>${nom}</b></p>`).join("")}<button onclick="$('#fete').remove()">Trop bien !</button></div></div>`);
+try{navigator.vibrate?.([80,60,80,60,200])}catch(e){}}
+function verifierTrophees(){if(!S.u||$("#fete"))return;const d=D(),h=d.hist||[],g=d.trophees||(d.trophees={});
+// au premier passage, les trophées déjà affichés ne sont pas refêtés
+const vus=d.fetes||(d.fetes=Object.keys(g));
+const neufs=TROPHEES.filter(([id,,,compte,but])=>!vus.includes(id)&&(g[id]||compte(h)>=but));
+if(!neufs.length)return;for(const[id]of neufs){g[id]||=Date.now();vus.push(id)}save();if(S.p=="profil")draw();feter(neufs)}
+setInterval(verifierTrophees,2000);
+const retourFete=retour;
+retour=()=>{const f=$("#fete");if(f){f.remove();return true}return retourFete()};
