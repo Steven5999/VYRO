@@ -27,7 +27,19 @@ document.head.insertAdjacentHTML("beforeend","<style>#film{display:block;width:m
 
 // Voix Gemini (étape Voix)
 const GVOIX=["Charon","Kore","Puck","Leda","Fenrir","Aoede","Orus","Sulafat","Algenib","Zephyr","Achird","Gacrux","Iapetus","Despina","Enceladus","Laomedeia"];
-const gOptions=c=>GVOIX.map(v=>`<option${v==c?" selected":""}>${v}</option>`).join("");
+// bibliothèque étendue de Gemini : chargée avec la clé, puis gardée sur le téléphone ([identifiant, nom affiché])
+let gBiblio=[];try{gBiblio=JSON.parse(localStorage.vyroBiblio||"[]")}catch(e){}
+const gOption=(v,t,c)=>`<option value="${esc(v)}"${v==c?" selected":""}>${esc(t)}</option>`;
+const gOptions=c=>GVOIX.map(v=>gOption(v,v,c)).join("")+(gBiblio.length?`<optgroup label="Bibliothèque">${gBiblio.map(([v,t])=>gOption(v,t,c)).join("")}</optgroup>`:"")+(c&&!GVOIX.includes(c)&&!gBiblio.some(x=>x[0]==c)?gOption(c,c,c):"");
+const gBouVoix=()=>`<button class="g" onclick="gCharger(this)">${gBiblio.length?"Actualiser":"Charger"} les voix en plus (${gBiblio.length})</button>`;
+async function gCharger(b){const k=gCle();if(!k)return say("Ajoute une clé Gemini dans Profil > Mes API.");b.disabled=true;say("Chargement des voix…");
+try{const l=new Map();let page="";do{const q=new URLSearchParams({type:"prebuilt",page_size:"1000"});for(const c of["fr-FR","fr-CA","fr-BE","fr-CH","en-US","en-GB"])q.append("language_code",c);if(page)q.set("page_token",page);
+const r=await fetch("https://generativelanguage.googleapis.com/v1beta/voices?"+q,{headers:{"x-goog-api-key":k}});if(!r.ok)throw new Error("Gemini ne donne pas la liste des voix (erreur "+r.status+").");
+const j=await r.json();for(const v of j.voices||[])if(v.id&&!GVOIX.includes(v.id))l.set(v.id,[v.display_name||v.displayName||v.id,v.language_code||v.languageCode,v.gender].filter(Boolean));page=j.next_page_token||j.nextPageToken||""}while(page&&l.size<3000);
+if(!l.size)throw new Error("Gemini n’a renvoyé aucune voix en plus.");
+const fr=x=>/^fr/i.test(x[1][1]||"")?0:1;gBiblio=[...l].sort((a,b)=>fr(a)-fr(b)).map(([id,[n,...d]])=>[id,d.length?n+" ("+d.join(", ")+")":n]);
+try{localStorage.vyroBiblio=JSON.stringify(gBiblio)}catch(e){}draw();say(gBiblio.length+" voix en plus, les françaises en premier.")}
+catch(e){b.disabled=false;say(e instanceof TypeError?"Pas de connexion à Gemini ("+e.message+").":e.message)}}
 // les voix utilisent uniquement les clés Gemini de Mes API
 localStorage.removeItem("vyroGemini");
 const gCles=()=>{try{return[...new Set(JSON.parse(window.Android.clesGemini()).map(k=>k.replace(/[^\x21-\x7e]/g,"")).filter(Boolean))]}catch(e){return[]}};
@@ -48,9 +60,9 @@ function gMorceaux(t){const m=[];let s="",txt="";const finir=()=>{const v=txt.tr
 t.split(/\[([^\]]*)\]/).forEach((x,i)=>{if(!(i%2))return txt+=x;const b=x.trim(),son=gBalises[b.toLowerCase()];if(son)return txt+=son;finir();s=b.toLowerCase()=="normal"?"":b});finir();return m}
 // répliques qui se suivent, deux personnages au plus par demande : moins de demandes sur le quota gratuit
 function gLots(l){if(S.gLigne)return l.filter(x=>gMorceaux(x.t).length).map(x=>({noms:new Map([[x.nom,x.r]]),l:gMorceaux(x.t).map(m=>({nom:x.nom,...m}))}));
-const lots=[];for(const x of l)for(const{t,s}of gMorceaux(x.t)){let c=lots[lots.length-1];
-if(!c||(!c.noms.has(x.nom)&&c.noms.size>1)||c.taille+t.length>1500)lots.push(c={noms:new Map(),l:[],taille:0});c.noms.set(x.nom,x.r);c.l.push({nom:x.nom,t,s});c.taille+=t.length}return lots}
-async function gDemande(lot,essaiVoix,refaire){const noms=[...lot.noms],duo=noms.length>1,voix=v=>({prebuiltVoiceConfig:{voiceName:v}});
+const lots=[];for(const x of l)for(const{t,s}of gMorceaux(x.t)){let c=lots[lots.length-1];const studio=GVOIX.includes(gVoix(x.nom,x.r));
+if(!c||(!c.noms.has(x.nom)&&(c.noms.size>1||!studio||!c.studio))||c.taille+t.length>1500)lots.push(c={noms:new Map(),l:[],taille:0,studio});c.noms.set(x.nom,x.r);c.l.push({nom:x.nom,t,s});c.taille+=t.length}return lots}
+async function gDemande(lot,essaiVoix,refaire){const noms=[...lot.noms],duo=noms.length>1,voix=v=>GVOIX.includes(v)?{prebuiltVoiceConfig:{voiceName:v}}:{voice:v};
 const corps={contents:[{role:"user",parts:lot.l.map(x=>{const style=[(gFiche(x.nom)?.caractere||"").trim(),x.s].filter(Boolean).join(", "),m={...(duo&&{speaker:x.nom}),...(style&&{style})};return duo||style?{text:x.t,speech_metadata:m}:{text:x.t}})}],generationConfig:{responseModalities:["AUDIO"],responseFormat:{audio:{mimeType:"AUDIO_L16",sampleRate:24000}},
 speechConfig:duo?{multiSpeakerVoiceConfig:{speakerVoiceConfigs:noms.map(([n,r])=>({speaker:n,voiceConfig:voix(gVoix(n,r))}))}}:{voiceConfig:voix(essaiVoix||gVoix(...noms[0]))}}};
 const cle=JSON.stringify(corps);if(!refaire){const garde=await gLire(cle);if(garde)return garde}
@@ -82,7 +94,7 @@ const n=sons.reduce((a,s)=>a+s.length,0);if(d==D()){const{roles}=repliques();for
 catch(e){say(e instanceof TypeError?"Pas de connexion à Gemini ("+e.message+").":e.message)}occupe=false}
 let gOuvert=false;
 function gCarte(){const{roles}=repliques(),r=Object.entries(roles),petit="margin:0;min-height:44px;";
-return`<div class="card" style="padding:10px 12px"><button onclick="gGenerer()" style="margin:0">Générer avec Gemini</button><details ${gOuvert||!gCle()?"open":""} ontoggle="gOuvert=this.open"><summary style="padding-top:10px;cursor:pointer;font-weight:800">Voix (${r.length}) et clés (${gCles().length})</summary>${r.map(([n,x],i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</b><select aria-label="Voix de ${esc(n)}" style="${petit}width:45%" onchange="gChoisir(${i},this.value)">${gOptions(gVoix(n,x))}</select><button class="g" aria-label="Écouter la voix de ${esc(n)}" style="${petit}width:48px;flex:none;padding:0" onclick="gEcouter(this)">▶</button></div>`).join("")}<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:22px;height:22px;margin:0;flex:none" ${S.gLigne?"checked":""} onchange="S.gLigne=this.checked;save();draw()"> Réplique par réplique (plus de quota)</label>${S.gLigne?gListe():""}<button class="g" onclick="go('api')" style="margin-top:10px">Clés Gemini : Mes API</button></details></div>`}
+return`<div class="card" style="padding:10px 12px"><button onclick="gGenerer()" style="margin:0">Générer avec Gemini</button><details ${gOuvert||!gCle()?"open":""} ontoggle="gOuvert=this.open"><summary style="padding-top:10px;cursor:pointer;font-weight:800">Voix (${r.length}) et clés (${gCles().length})</summary>${gBouVoix()}${r.map(([n,x],i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</b><select aria-label="Voix de ${esc(n)}" style="${petit}width:45%" onchange="gChoisir(${i},this.value)">${gOptions(gVoix(n,x))}</select><button class="g" aria-label="Écouter la voix de ${esc(n)}" style="${petit}width:48px;flex:none;padding:0" onclick="gEcouter(this)">▶</button></div>`).join("")}<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:22px;height:22px;margin:0;flex:none" ${S.gLigne?"checked":""} onchange="S.gLigne=this.checked;save();draw()"> Réplique par réplique (plus de quota)</label>${S.gLigne?gListe():""}<button class="g" onclick="go('api')" style="margin-top:10px">Clés Gemini : Mes API</button></details></div>`}
 const drawVoix=draw;
 draw=function(){drawVoix();if(S.p=="sp"&&D().n==1&&!D().ed&&repliques().l.length){const b=$('#v button[onclick="unParUn()"]');b?.insertAdjacentHTML("beforebegin",gCarte())}};
 
@@ -110,6 +122,7 @@ suivant=()=>{D().n=1;go("sp")};
 const drawSeules=draw;
 draw=function(){drawSeules();const v=$("#v");
 v.querySelectorAll('button[onclick="gratuit()"],button[onclick="go(\'voix\')"]').forEach(b=>b.remove());
+if(S.p=="persos")v.querySelector("h1")?.insertAdjacentHTML("afterend",gBouVoix());
 if(S.p=="persos")v.querySelectorAll(".card").forEach((c,i)=>{const s=c.querySelector("select"),p=persos()[i];if(s&&p)s.outerHTML=`<select aria-label="Voix Gemini" onchange="gFicheVoix(${i},this.value)">${gOptions(p.gv||gVoix(p.nom.toUpperCase(),i+1))}</select><button class="g" onclick="gEcouter(this)">▶ Écouter la voix</button>`})};
 
 const gListe=()=>gLots(repliques().l).map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><span style="flex:1;min-width:0;font-size:14px"><b>${esc(x.l[0].nom)}</b> : ${esc(x.l.map(m=>(m.s?"["+m.s+"] ":"")+m.t).join(" "))}</span><button class="g" aria-label="Refaire cette réplique" style="margin:0;min-height:44px;width:48px;flex:none;padding:0" onclick="gRefaire(${i})">↻</button></div>`).join("");
