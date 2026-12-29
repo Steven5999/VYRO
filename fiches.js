@@ -26,3 +26,8 @@ if(S.p=="persos")draw();
 const PROFONDEUR="\n\n## Profondeur des personnages\nDessine les personnages du plus éloigné au plus proche, d’après la position de leurs pieds : plus les pieds sont hauts dans l’image, plus le personnage est loin. Un personnage éloigné ne recouvre jamais un personnage plus proche, ni son corps ni ses accessoires (parapluie, téléphone, chapeau). Avant de livrer, vérifie une image de chaque plan de groupe.";
 const videoProfondeur=video;
 video=()=>videoProfondeur()+PROFONDEUR;
+
+// South Park : les cheveux coiffent le haut du crâne, ils ne descendent pas sur le visage
+const CHEVEUX="\n\n## Cheveux\nPose les cheveux tout en haut de la tête : ils suivent le contour du crâne et le recouvrent, sans bande de peau au-dessus. Le front reste visible sous les cheveux, qui ne touchent jamais les yeux ni les paupières. Les cheveux restent à la même place quand la tête bouge. Avant de livrer, vérifie un gros plan de chaque personnage.";
+const videoCheveux=video;
+video=()=>videoCheveux()+(ayron()?"":CHEVEUX);
