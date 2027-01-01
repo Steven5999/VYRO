@@ -7,15 +7,21 @@ s.style.cssText="display:flex;align-items:center;gap:12px;cursor:pointer;font-we
 const cadre="flex:none;width:52px;height:52px;border-radius:14px;object-fit:cover";
 s.innerHTML=(p.image?`<img src="${p.image}" alt="" style="${cadre}">`:`<span style="${cadre};display:grid;place-items:center;background:#dbe3ff">${esc((p.nom||"?")[0].toUpperCase())}</span>`)+`<span style="min-width:0;overflow-wrap:anywhere">${esc(p.nom||"Nouveau personnage")}</span>`;
 d.append(s,...c.childNodes);
-d.insertAdjacentHTML("beforeend",`<button onclick="this.nextElementSibling.click()">${p.image?"Changer":"Joindre"} l’image</button><input type="file" accept="${A?"text/*":"image/*"}" hidden onchange="choisirImage(${i},this.files[0])">`+(p.image?`<button onclick="changerPerso(${i},'image','');draw()">Retirer l’image</button>`:""));
+d.insertAdjacentHTML("beforeend",`<button onclick="this.nextElementSibling.click()">${p.image?"Changer":"Joindre"} l’image</button><input type="file" accept="${A?"text/*":"image/*"}" hidden onchange="choisirImage(${i},this.files[0])">`+(p.image?`<button onclick="telechargerImage(${i})">Télécharger l’image</button><button onclick="changerPerso(${i},'image','');draw()">Retirer l’image</button>`:""));
 d.open=!p.nom||fichesOuvertes.has(p);d.ontoggle=()=>d.open?fichesOuvertes.add(p):fichesOuvertes.delete(p);
 c.style.padding="12px 14px";c.append(d)})};
 async function choisirImage(i,f){if(!f)return;const p=persos()[i];try{const m=await createImageBitmap(f),k=Math.min(1,768/Math.max(m.width,m.height)),c=document.createElement("canvas");
 c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(m,0,0,c.width,c.height);
 fichesOuvertes.add(p);changerPerso(persos().indexOf(p),"image",c.toDataURL("image/jpeg",.85));draw();say("Image enregistrée.")}catch(e){say("Choisis un fichier image.")}}
 
-// les personnages du script qui ont une image (tous ceux qui en ont une s’il n’y a pas de script)
-function references(){const l=persos().filter(p=>p.nom&&p.image),noms=repliques().roles,dits=l.filter(p=>p.nom.toUpperCase() in noms);return repliques().l.length?dits:l}
+// Android : l'APK ouvre « Enregistrer sous » ; PC et navigateur : lien de téléchargement
+function telechargerImage(i){const p=persos()[i],nom="perso-"+p.nom+".jpg";
+if(window.Montage&&Montage.telechargerImage)return Montage.telechargerImage(nom,p.image.split(",")[1]);
+if(A&&!/Electron/.test(navigator.userAgent))return say("Mets l’application à jour pour télécharger.");
+const a=document.createElement("a");a.href=p.image;a.download=nom;a.click()}
+
+// toutes les images des personnages de l’épisode, même ceux qui ne parlent pas (distribution.js fait le tri)
+function references(){return persos().filter(p=>p.nom&&p.image)}
 const videoFiches=video;
 video=()=>{const l=references();return videoFiches()+(l.length?"\n\n## Images de référence des personnages\nRedessine chaque personnage d’après son image jointe, dans le style de l’épisode : même visage, même coiffure, mêmes couleurs, mêmes vêtements et accessoires, identiques sur tous les plans.\n"+l.map((p,i)=>"- perso-"+(i+1)+".jpg : "+p.nom).join("\n"):"")};
 const claudeFiches=claude;
@@ -35,4 +41,8 @@ video=()=>videoCheveux()+(ayron()?"":CHEVEUX);
 // une image téléchargeable par personnage de l'épisode, pour les reproduire ensuite
 const PLANCHES="\n\n## Images des personnages à télécharger\nEn plus de la vidéo, donne UNE image PNG séparée pour CHAQUE personnage visible dans l’épisode, y compris les personnages inventés, les invités et les figurants (le narrateur seulement s’il apparaît à l’écran). Nom du fichier : perso-NOM.png. Chaque image montre un seul personnage, en pied, de face, sur fond blanc, sans texte, exactement comme dans la vidéo. Avant de livrer, fais la liste des personnages et vérifie qu’aucune image ne manque.";
 const videoPlanches=video;
-video=()=>videoPlanches()+PLANCHES;
+// tous les personnages de l'épisode sont nommés, avec ou sans image
+const listePersos=()=>{const l=new Map();persos().filter(p=>p.nom).forEach(p=>l.set(p.nom.toUpperCase(),p.caractere||""));
+Object.keys(repliques().roles).forEach(n=>{if(n!="NARRATEUR"&&!l.has(n))l.set(n,"")});
+return l.size?"\n\n## Personnages de l’épisode (tous à dessiner)\n"+[...l].map(([n,c])=>"- "+n+(c?" : "+c:"")).join("\n"):""};
+video=()=>videoPlanches()+listePersos()+PLANCHES;
