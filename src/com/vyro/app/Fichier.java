@@ -8,7 +8,7 @@ public class Fichier extends ContentProvider {
   return Uri.parse("content://com.vyro.app.md/"+nom);}
  private File fichier(Uri u)throws FileNotFoundException{
   String n=u.getLastPathSegment();
-  if(n==null||!n.matches("[a-z0-9-]+\\.(md|jpg)"))throw new FileNotFoundException();
+  if(n==null||!n.matches("[\\p{L}\\p{N} _-]+\\.(md|jpg)"))throw new FileNotFoundException();
   return new File(getContext().getCacheDir(),n);}
  public ParcelFileDescriptor openFile(Uri u,String mode)throws FileNotFoundException{return ParcelFileDescriptor.open(fichier(u),ParcelFileDescriptor.MODE_READ_ONLY);}
  public Cursor query(Uri u,String[] p,String s,String[] a,String t){
