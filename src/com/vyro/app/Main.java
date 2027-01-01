@@ -44,6 +44,19 @@ public class Main extends Activity {
   Intent i=getPackageManager().getLaunchIntentForPackage(pkg);
   if(i==null&&url.startsWith("https://"))i=new Intent(Intent.ACTION_VIEW,Uri.parse(url));
   try{startActivity(i);}catch(Exception e){}}
+ /** Vues et j'aime d'un Short, lus sur sa page publique. */
+ @JavascriptInterface public void ytStats(final String id){
+  if(!id.matches("[\\w-]{11}"))return;
+  new Thread(new Runnable(){public void run(){String r="null";
+   try{HttpURLConnection c=(HttpURLConnection)new URL("https://www.youtube.com/watch?v="+id).openConnection();c.setConnectTimeout(15000);c.setReadTimeout(20000);
+    c.setRequestProperty("User-Agent","Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
+    c.setRequestProperty("Cookie","SOCS=CAI");
+    try{if(c.getResponseCode()==200){String page=new String(read(c.getInputStream()),"UTF-8");org.json.JSONObject o=new org.json.JSONObject();
+     String[][] champs={{"vues","viewCount"},{"likes","likeCount"}};
+     for(String[] k:champs){java.util.regex.Matcher m=java.util.regex.Pattern.compile("\""+k[1]+"\":\"?(\\d+)").matcher(page);if(m.find())o.put(k[0],Long.parseLong(m.group(1)));}
+     if(o.length()>0)r=o.toString();}}finally{c.disconnect();}
+   }catch(Exception e){}
+   js("ytRecu("+org.json.JSONObject.quote(id)+","+r+")");}}).start();}
  /** Vues, j'aime, commentaires et partages lus sur la page publique de la vidéo. */
  @JavascriptInterface public void ttStats(final String url){
   if(!url.matches("https://((www|vm|vt|m)\\.)?tiktok\\.com/[^\\s\"'<>\\\\]+"))return;

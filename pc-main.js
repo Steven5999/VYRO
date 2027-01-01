@@ -82,6 +82,9 @@ const actions={
  changerApi:(i,monter)=>{const a=lire("api.json",[]);if(i<0||i>=a.length)return;if(!monter)a.splice(i,1);else if(i>0)[a[i-1],a[i]]=[a[i],a[i-1]];ecrire("api.json",a)},
  generer,choisirDate,rappels:l=>rappels(JSON.parse(l)),
  caps:l=>{suivi=JSON.parse(l);ecrire("suivi.json",suivi);for(const o of suivi)voir(o,o.vues)},
+ ytStats:async id=>{if(!/^[\w-]{11}$/.test(id))return;const r={};
+  try{const p=await fetch("https://www.youtube.com/watch?v="+id,{headers:{...UA,Cookie:"SOCS=CAI"},signal:AbortSignal.timeout(20000)});if(p.ok){const page=await p.text();for(const [k,c] of [["vues","viewCount"],["likes","likeCount"]]){const m=page.match(new RegExp(`"${c}":"?(\\d+)`));if(m)r[k]=+m[1]}}}catch{}
+  js(`ytRecu(${q(id)},${q(Object.keys(r).length?r:null)})`)},
  ttStats:async u=>{if(tiktok(u))js(`ttRecu(${q(u)},${q(await stats(u))})`)},
  save:sauver,chercher,maj:()=>ouvrir(URL_PC+"VYRO-PC.exe"),
  videoDebut:()=>{video=null;fs.writeFileSync(tmp("reprise.mp4"),"")},
