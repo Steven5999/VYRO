@@ -1,39 +1,12 @@
 // Étape Édition : musique de fond, volume, fondus, export MP4
-const HZ=44100,REG={voix:100,vol:20,fi:2,fo:3,id:"calme"};
+const HZ=44100,REG={voix:100,vol:20,fi:2,fo:3,id:"base"};
 const reg=()=>S.montage||(S.montage={...REG});
 let film=null,filmUrl="",bib=[],lit=null,jeu=null,exporte=false;let cacheSon={},essai=null;
 const ctx=()=>lit||(lit=new AudioContext({sampleRate:HZ}));
 
-// Ambiances originales, fabriquées par l'appli (boucles de 16 s)
-const NOTE=n=>440*Math.pow(2,(n-69)/12);
-function ambiance(id){const c=ctx(),len=16*HZ,b=c.createBuffer(1,len,HZ),x=b.getChannelData(0);
-const note=(n,t,d,a,att,dec)=>{const f=NOTE(n),s=Math.round(t*HZ),m=Math.round(d*HZ);for(let i=0;i<m;i++){const u=i/HZ,e=Math.min(1,u/att,(d-u)/.05)*Math.exp(-u*dec);x[(s+i)%len]+=a*e*(Math.sin(6.2832*f*u)+.3*Math.sin(12.5664*f*u))}};
-if(id=="calme")[[60,64,67],[57,60,64],[53,57,60],[55,59,62]].forEach((l,k)=>l.forEach(n=>note(n,k*4,4.6,.13,1.2,.15)));
-if(id=="mystere"){[38,38,36,37].forEach((n,k)=>note(n,k*4,4.5,.28,1.5,.1));[74,77,73,80,74,69,73,68].forEach((n,k)=>note(n,k*2+.5,2,.09,.02,2))}
-if(id=="joyeux")for(let k=0;k<64;k++){const l=[[60,64,67,72],[65,69,72,77],[67,71,74,79],[60,64,67,72]][k>>4];note(l[[0,1,2,3,2,1,2,1][k%8]],k/4,.35,.2,.005,8);if(!(k%4))note(l[0]-24,k/4,.8,.22,.01,3)}
-// autres ambiances : accords (notes MIDI), basse, mélodie et batterie, toujours sur 16 s
-const bruit=(t,d,a)=>{const s=Math.round(t*HZ),m=Math.round(d*HZ);let g=1234;for(let i=0;i<m;i++){g=(g*16807)%2147483647;x[(s+i)%len]+=a*(g/1073741824-1)*Math.exp(-5*i/m)}};
-const coup=(t,a)=>{const s=Math.round(t*HZ);let p=0;for(let i=0;i<HZ/5;i++){const u=i/HZ;p+=6.2832*(50+90*Math.exp(-u*30))/HZ;x[(s+i)%len]+=a*Math.sin(p)*Math.exp(-u*18)}};
-const M=[60,64,67],F=[53,57,60],G=[55,59,62],Am=[57,60,64],Dm=[50,53,57],E=[52,56,59];
-// un temps dure p secondes ; motif : ordre des notes de l'accord jouées en mélodie (-1 = silence)
-const style=(acc,p,motif,o)=>{const n=Math.round(16/p);for(let k=0;k<n;k++){const t=k*p,l=acc[Math.floor(t/4)%4],j=motif[k%motif.length];
-if(j>=0)note((j<3?l[j]:l[j-3]+12)+(o.oct||12),t,o.tenu||p*1.4,o.mel||.14,.005,o.dec||6);
-if(o.basse&&!(k%o.basse))note(l[0]-12,t,p*o.basse*.9,.2,.01,2);
-if(o.coup&&!(k%o.coup))coup(t,.35);
-if(o.caisse&&k%o.caisse==o.caisse/2)bruit(t,.15,.12);
-if(o.charley)bruit(t+p/2,.04,.05)}
-if(o.nappe)acc.forEach((l,k)=>l.forEach(v=>note(v,k*4,4.5,o.nappe,.8,.2)))};
-if(id=="aventure")style([M,G,Am,F],.25,[0,1,2,3,2,1],{basse:2,coup:4,caisse:4});
-if(id=="action")style([Am,Am,F,E],.2,[0,0,2,0,3,0,2,1],{basse:1,coup:2,caisse:4,charley:1,oct:1,dec:10});
-if(id=="epique")style([Am,F,M,G],.5,[0,-1,2,3],{basse:2,coup:1,caisse:4,nappe:.09,tenu:1.2,dec:1});
-if(id=="triste")style([Am,F,Dm,E],.8,[0,1,2,1,0],{nappe:.06,tenu:2.2,dec:1.2,mel:.16});
-if(id=="detente")style([Dm,G,M,Am],.4,[0,-1,2,1,-1,3,-1,2],{basse:4,coup:4,caisse:4,charley:1,nappe:.05,dec:4});
-if(id=="comique")style([M,F,G,M],.25,[0,-1,2,-1,1,1,-1,3],{basse:4,oct:24,dec:14,mel:.2});
-if(id=="fete")style([M,Am,F,G],.5,[3,2,1,2],{basse:1,coup:1,caisse:2,charley:1,nappe:.04});
-if(id=="suspense")style([Dm,Dm,[49,52,56],Dm],.5,[0,-1,-1,0,-1,-1,1,-1],{basse:1,coup:4,oct:1,nappe:.05,dec:3,mel:.2});
-let haut=0;for(let i=0;i<len;i++)haut=Math.max(haut,Math.abs(x[i]));if(haut>.9)for(let i=0;i<len;i++)x[i]*=.9/haut;
-return b}
-const AMB=[["calme","Calme"],["mystere","Mystère"],["joyeux","Joyeux"],["aventure","Aventure"],["action","Course-poursuite"],["epique","Épique"],["triste","Triste"],["detente","Détente"],["comique","Comique"],["fete","Fête"],["suspense","Suspense"]];
+// Musiques de l'appli : [id, nom, contenu en base64] ; les autres styles s'ajouteront ici
+const AMB=[["base","Version de base"],["triste","Triste"],["horreur","Horreur"]].map(([id,n])=>[id,n,(typeof MUSIQUES=="object"&&MUSIQUES[id])||""]).filter((a,i)=>!i||a[2]);
+const integree=id=>{const t=atob((AMB.find(a=>a[0]==id)||AMB[0])[2]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer};
 
 // Musiques importées, gardées sur le téléphone
 const base=()=>new Promise((ok,ko)=>{const r=indexedDB.open("vyro",1);r.onupgradeneeded=()=>r.result.createObjectStore("m",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
@@ -42,8 +15,8 @@ const redessine=()=>{if(S.p=="sp"&&D().ed){const y=scrollY;draw();scrollTo(0,y)}
 bdd("readonly",s=>s.getAll()).then(l=>{bib=l;redessine()}).catch(()=>{});
 async function ajouterMusiques(fs){let garde=true;for(const f of fs){const m={id:"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nom:f.name.replace(/\.[^.]+$/,"").replace(/_+/g," "),blob:f};bib.push(m);reg().id=m.id;try{await bdd("readwrite",s=>s.put(m))}catch(e){garde=false}}
 save();redessine();say(garde?"Musique ajoutée.":"Musique ajoutée pour cette fois seulement.")}
-async function retirerMusique(){const i=bib.findIndex(m=>m.id==reg().id);if(i<0||!confirm("Retirer « "+bib[i].nom+" » ?"))return;const id=bib[i].id;bib.splice(i,1);cacheSon={};reg().id="calme";save();try{await bdd("readwrite",s=>s.delete(id))}catch(e){}redessine()}
-async function son_(id){if(id=="aucune")return null;if(cacheSon.id!=id){const m=bib.find(x=>x.id==id),b=m?await ctx().decodeAudioData(await m.blob.arrayBuffer()):ambiance(AMB.some(a=>a[0]==id)?id:"calme");cacheSon={id,b}}return cacheSon.b}
+async function retirerMusique(){const i=bib.findIndex(m=>m.id==reg().id);if(i<0||!confirm("Retirer « "+bib[i].nom+" » ?"))return;const id=bib[i].id;bib.splice(i,1);cacheSon={};reg().id="base";save();try{await bdd("readwrite",s=>s.delete(id))}catch(e){}redessine()}
+async function son_(id){if(id=="aucune")return null;if(cacheSon.id!=id){const m=bib.find(x=>x.id==id),b=await ctx().decodeAudioData(m?await m.blob.arrayBuffer():integree(id));cacheSon={id,b}}return cacheSon.b}
 
 // Volume de la musique à l'instant t : fondu d'entrée, palier, fondu de sortie
 function fondus(T){const r=reg();let a=+r.fi,b=+r.fo;if(a+b>T){const k=T/(a+b);a*=k;b*=k}return{a,b,v:r.vol/100}}
@@ -66,11 +39,11 @@ function choisirFilm(f){if(!f)return;stopMusique();if(filmUrl)URL.revokeObjectUR
 function regleMontage(k,v,el){reg()[k]=+v;saveTard();el.previousElementSibling.querySelector("b").textContent=v+(k[0]=="f"?" s":" %");const f=$("#film");if(f){f.volume=reg().voix/100;if(k!="voix"&&!f.paused&&jeu){gain.cancelScheduledValues(0);programme(gain,f.currentTime,f.duration,ctx().currentTime)}}else if(k=="vol"&&essai)gain.value=v/100}
 function choisirMusique(v){reg().id=v;save();redessine();const f=$("#film");if(f){f.play()}}
 const curseur=(k,nom,min,max,pas)=>`<p>${nom} : <b>${reg()[k]}${k[0]=="f"?" s":" %"}</b></p><input type="range" aria-label="${nom}" min="${min}" max="${max}" step="${pas}" value="${reg()[k]}" oninput="regleMontage('${k}',this.value,this)">`;
-function pageMontage(){const r=reg();if(!["aucune",...AMB.map(a=>a[0]),...bib.map(m=>m.id)].includes(r.id))r.id="calme";
+function pageMontage(){const r=reg();if(!["aucune",...AMB.map(a=>a[0]),...bib.map(m=>m.id)].includes(r.id))r.id="base";
 const opt=(id,n)=>`<option value="${id}"${r.id==id?" selected":""}>${esc(n)}</option>`;
 return`<button class="g" onclick="$('#fv').click()">${film?"Changer de vidéo":"Ajouter ma vidéo"}</button><input id="fv" type="file" accept="video/*" hidden onchange="choisirFilm(this.files[0])">`
 +(film?`<video id="film" src="${filmUrl}" controls playsinline style="width:100%;max-height:55vh;margin-top:12px;border-radius:18px;background:#000"></video>`:"")
-+`<div class="card"><b>Musique de fond</b><select aria-label="Musique" onchange="choisirMusique(this.value)">${opt("aucune","Aucune")+AMB.map(a=>opt(a[0],a[1])).join("")+bib.map(m=>opt(m.id,m.nom)).join("")}</select><button onclick="ecouterMusique()">▶ Écouter / arrêter</button><button onclick="$('#fm').click()">Ajouter mes musiques</button><input id="fm" type="file" accept="audio/*" multiple hidden onchange="ajouterMusiques([...this.files])">${bib.some(m=>m.id==r.id)?`<button onclick="retirerMusique()">Retirer cette musique</button>`:""}</div>`
++`<div class="card"><b>Musique</b><select aria-label="Musique" onchange="choisirMusique(this.value)">${opt("aucune","Aucune")+AMB.map(a=>opt(a[0],a[1])).join("")+bib.map(m=>opt(m.id,m.nom)).join("")}</select><button onclick="ecouterMusique()">▶ Écouter / arrêter</button><button onclick="$('#fm').click()">Ajouter mes musiques</button><input id="fm" type="file" accept="audio/*" multiple hidden onchange="ajouterMusiques([...this.files])">${bib.some(m=>m.id==r.id)?`<button onclick="retirerMusique()">Retirer cette musique</button>`:""}</div>`
 +`<div class="card">${curseur("vol","Volume musique",0,100,1)+curseur("voix","Volume des voix",0,100,5)+curseur("fi","Fondu d’entrée",0,10,.5)+curseur("fo","Fondu de sortie",0,10,.5)}</div>`
 +`<button id="ex" onclick="exporter()">Enregistrer la vidéo finale</button><button class="g" onclick="versTikTok()">Continuer vers TikTok</button>`}
 
