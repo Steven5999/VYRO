@@ -5,7 +5,7 @@ import java.io.*;import java.util.ArrayList;
 /** Main, plus le choix d'une vidéo et l'enregistrement du montage. */
 public class Studio extends Main {
  Uri video;OutputStream pcm;
- String images_ref="[]";
+ String images_ref="[]";byte[] image_perso;
  OutputStream img;int largeur,hauteur;ArrayList<long[]> images=new ArrayList<long[]>();
  File h264(){return new File(getCacheDir(),"images.h264");}
  File pcm(){return new File(getCacheDir(),"mix.pcm");}
@@ -35,6 +35,10 @@ public class Studio extends Main {
   super.envoyerClaude(audio);}
  class Pont {
   @JavascriptInterface public void references(String liste){images_ref=liste;}
+  @JavascriptInterface public void telechargerImage(String nom,String b){
+   try{image_perso=android.util.Base64.decode(b,0);
+    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/jpeg").putExtra(Intent.EXTRA_TITLE,nom),12);
+   }catch(Exception e){js("say('Téléchargement impossible.')");}}
   OutputStream recue;File copie(){return new File(getCacheDir(),"reprise.mp4");}
   @JavascriptInterface public void videoDebut(){video=null;try{recue=new FileOutputStream(copie());}catch(IOException e){recue=null;}}
   @JavascriptInterface public void videoBloc(String b){try{if(recue!=null)recue.write(android.util.Base64.decode(b,0));}catch(IOException e){recue=null;}}
@@ -53,6 +57,8 @@ public class Studio extends Main {
   Uri u=r==RESULT_OK&&i!=null?i.getData():null;
   if(q==10){if(u!=null)video=u;if(choix!=null)choix.onReceiveValue(u==null?null:new Uri[]{u});choix=null;return;}
   if(q==11){if(u==null)js("montageFini(false,'Enregistrement annulé.')");else monter(u);return;}
+  if(q==12){if(u!=null&&image_perso!=null)try(OutputStream o=getContentResolver().openOutputStream(u)){o.write(image_perso);js("say('Image téléchargée.')");}catch(Exception e){js("say('Téléchargement impossible.')");}
+   return;}
   super.onActivityResult(q,r,i);
  }
  void monter(final Uri sortie){
