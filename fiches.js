@@ -31,3 +31,8 @@ video=()=>videoProfondeur()+PROFONDEUR;
 const CHEVEUX="\n\n## Cheveux\nPose les cheveux tout en haut de la tête : ils suivent le contour du crâne et le recouvrent, sans bande de peau au-dessus. Le front reste visible sous les cheveux, qui ne touchent jamais les yeux ni les paupières. Les cheveux restent à la même place quand la tête bouge. Avant de livrer, vérifie un gros plan de chaque personnage.";
 const videoCheveux=video;
 video=()=>videoCheveux()+(ayron()?"":CHEVEUX);
+
+// une image téléchargeable par personnage de l'épisode, pour les reproduire ensuite
+const PLANCHES="\n\n## Images des personnages à télécharger\nEn plus de la vidéo, donne UNE image PNG séparée pour CHAQUE personnage visible dans l’épisode, y compris les personnages inventés, les invités et les figurants (le narrateur seulement s’il apparaît à l’écran). Nom du fichier : perso-NOM.png. Chaque image montre un seul personnage, en pied, de face, sur fond blanc, sans texte, exactement comme dans la vidéo. Avant de livrer, fais la liste des personnages et vérifie qu’aucune image ne manque.";
+const videoPlanches=video;
+video=()=>videoPlanches()+PLANCHES;
