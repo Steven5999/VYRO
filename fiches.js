@@ -14,8 +14,11 @@ async function choisirImage(i,f){if(!f)return;const p=persos()[i];try{const m=aw
 c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(m,0,0,c.width,c.height);
 fichesOuvertes.add(p);changerPerso(persos().indexOf(p),"image",c.toDataURL("image/jpeg",.85));draw();say("Image enregistrée.")}catch(e){say("Choisis un fichier image.")}}
 
+// nom de fichier = nom du personnage (sans la mention de parodie ni les signes interdits)
+const nomImage=n=>n.split(" (")[0].normalize("NFC").replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"personnage";
+const nomsImages=l=>{const vus=new Set();return l.map(p=>{const b=nomImage(p.nom);let n=b,k=2;while(vus.has(n.toLowerCase()))n=b+" "+k++;vus.add(n.toLowerCase());return n})};
 // Android : l'APK ouvre « Enregistrer sous » ; PC et navigateur : lien de téléchargement
-function telechargerImage(i){const p=persos()[i],nom="perso-"+p.nom+".jpg";
+function telechargerImage(i){const p=persos()[i],nom=nomImage(p.nom)+".jpg";
 if(window.Montage&&Montage.telechargerImage)return Montage.telechargerImage(nom,p.image.split(",")[1]);
 if(A&&!/Electron/.test(navigator.userAgent))return say("Mets l’application à jour pour télécharger.");
 const a=document.createElement("a");a.href=p.image;a.download=nom;a.click()}
@@ -23,9 +26,9 @@ const a=document.createElement("a");a.href=p.image;a.download=nom;a.click()}
 // toutes les images des personnages de l’épisode, même ceux qui ne parlent pas (distribution.js fait le tri)
 function references(){return persos().filter(p=>p.nom&&p.image)}
 const videoFiches=video;
-video=()=>{const l=references();return videoFiches()+(l.length?"\n\n## Images de référence des personnages\nRedessine chaque personnage d’après son image jointe, dans le style de l’épisode : même visage, même coiffure, mêmes couleurs, mêmes vêtements et accessoires, identiques sur tous les plans.\n"+l.map((p,i)=>"- perso-"+(i+1)+".jpg : "+p.nom).join("\n"):"")};
+video=()=>{const l=references();return videoFiches()+(l.length?"\n\n## Images de référence des personnages\nRedessine chaque personnage d’après son image jointe, dans le style de l’épisode : même visage, même coiffure, mêmes couleurs, mêmes vêtements et accessoires, identiques sur tous les plans.\n"+nomsImages(l).map((n,i)=>"- "+n+".jpg : "+l[i].nom).join("\n"):"")};
 const claudeFiches=claude;
-claude=function(){if(window.Montage&&Montage.references)Montage.references(JSON.stringify(references().map(p=>p.image.split(",")[1])));claudeFiches()};
+claude=function(){if(window.Montage&&Montage.references){const l=references(),n=nomsImages(l);Montage.references(JSON.stringify(l.map((p,i)=>({nom:n[i],image:p.image.split(",")[1]}))))}claudeFiches()};
 if(S.p=="persos")draw();
 
 // South Park et Les Simpson : qui est plus loin passe derrière
@@ -39,7 +42,7 @@ const videoCheveux=video;
 video=()=>videoCheveux()+(ayron()?"":CHEVEUX);
 
 // une image téléchargeable par personnage de l'épisode, pour les reproduire ensuite
-const PLANCHES="\n\n## Images des personnages à télécharger\nEn plus de la vidéo, donne UNE image PNG séparée pour CHAQUE personnage visible dans l’épisode, y compris les personnages inventés, les invités et les figurants (le narrateur seulement s’il apparaît à l’écran). Nom du fichier : perso-NOM.png. Chaque image montre un seul personnage, en pied, de face, sur fond blanc, sans texte, exactement comme dans la vidéo. Avant de livrer, fais la liste des personnages et vérifie qu’aucune image ne manque.";
+const PLANCHES="\n\n## Images des personnages à télécharger\nEn plus de la vidéo, donne UNE image PNG séparée pour CHAQUE personnage visible dans l’épisode, y compris les personnages inventés, les invités et les figurants (le narrateur seulement s’il apparaît à l’écran). Nom du fichier : NOM.png, avec le nom du personnage. Chaque image montre un seul personnage, en pied, de face, sur fond blanc, sans texte, exactement comme dans la vidéo. Avant de livrer, fais la liste des personnages et vérifie qu’aucune image ne manque.";
 const videoPlanches=video;
 // tous les personnages de l'épisode sont nommés, avec ou sans image
 const listePersos=()=>{const l=new Map();persos().filter(p=>p.nom).forEach(p=>l.set(p.nom.toUpperCase(),p.caractere||""));

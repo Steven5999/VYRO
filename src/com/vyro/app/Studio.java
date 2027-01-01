@@ -25,9 +25,9 @@ public class Studio extends Main {
  void envoyerClaude(Uri audio){
   try{org.json.JSONArray l=new org.json.JSONArray(images_ref);
    if(l.length()>0){ArrayList<Uri> f=new ArrayList<Uri>();f.add(audio);f.add(Fichier.ecrire(this,"vyro-video.md",texte));
-    for(int k=0;k<l.length();k++){String nom="perso-"+(k+1)+".jpg";
-     try(OutputStream o=new FileOutputStream(new File(getCacheDir(),nom))){o.write(android.util.Base64.decode(l.getString(k),0));}
-     f.add(Uri.parse("content://com.vyro.app.md/"+nom));}
+    for(int k=0;k<l.length();k++){org.json.JSONObject p=l.getJSONObject(k);String nom=p.getString("nom")+".jpg";
+     try(OutputStream o=new FileOutputStream(new File(getCacheDir(),nom))){o.write(android.util.Base64.decode(p.getString("image"),0));}
+     f.add(Uri.parse("content://com.vyro.app.md/"+Uri.encode(nom)));}
     Intent s=new Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*").putParcelableArrayListExtra(Intent.EXTRA_STREAM,f).putExtra(Intent.EXTRA_TEXT,"Suis les instructions du fichier .md joint.").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).setPackage("com.anthropic.claude");
     ClipData c=ClipData.newRawUri("vyro",audio);for(int k=1;k<f.size();k++)c.addItem(new ClipData.Item(f.get(k)));s.setClipData(c);
     startActivity(s);return;}
